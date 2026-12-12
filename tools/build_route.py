@@ -63,7 +63,14 @@ def main():
     log('fetch named'); N = overpass(q_named)
 
     nodes = {e['id']: (e['lat'], e['lon']) for e in R['elements'] if e['type'] == 'node'}
-    G = nx.Graph()
+    G = nx.Graph(); road_names = {}
+    for e in R['elements']:
+        if e['type'] == 'way':
+            nm = ' '.join(e['tags'].get(k, '') for k in ('name', 'alt_name', 'old_name', 'official_name'))
+            if nm.strip():
+                for n in e['nodes']:
+                    road_names.setdefault(n, set()).add(nm)
+    json.dump(sorted({x for v in road_names.values() for x in v}), open(os.path.join(OUT, 'road_names.json'), 'w'), ensure_ascii=False)
     for e in R['elements']:
         if e['type'] != 'way':
             continue
@@ -120,6 +127,11 @@ def main():
             cand = pois.get(w['name'], [])
         elif w['kind'] == 'll':
             cand = [tuple(w['ll'])]
+        elif w['kind'] == 'road':
+            hits = [nodes[n] for n, v in road_names.items() if n in G and any(m in x for x in v for m in w['match'])]
+            hits = [h for h in hits if dist(h, w['near']) < 500]
+            if hits:
+                cand = [min(hits, key=lambda h: dist(h, w['near']))]
         if not cand:
             report.append(f"|{k+1}|{w['kind']}|{w['name']}|{'見つからず（省略）' if w.get('optional') else '**見つからず**'}|")
             continue
@@ -238,6 +250,9 @@ def draw_map(fn, lat0, lng0, lat1, lng1, z, route, pts, res, codh):
     im.save(os.path.join(OUT, fn), optimize=False)
 
 def render(route, pts, res, codh):
+    for f in os.listdir(OUT):
+        if f.startswith('seg') and f.endswith('.png'):
+            os.remove(os.path.join(OUT, f))
     allp = route + [tuple(p) for p in codh]
     la = [p[0] for p in allp]; lo = [p[1] for p in allp]
     draw_map('overview_c1.png', min(la) - .002, min(lo) - .003, max(la) + .002, max(lo) + .003, 14, route, pts, res, codh)

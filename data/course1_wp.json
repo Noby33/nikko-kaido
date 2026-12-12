@@ -30,12 +30,12 @@
   },
   {
    "kind": "sig",
-   "name": "浅草橋南",
-   "avoid_trunk": true
+   "name": "浅草橋"
   },
   {
    "kind": "sig",
-   "name": "浅草橋"
+   "name": "浅草橋南",
+   "avoid_trunk": true
   },
   {
    "kind": "sig",
@@ -117,27 +117,31 @@
   },
   {
    "kind": "sig",
-   "name": "足立市場前"
+   "name": "足立市場前",
+   "avoid_trunk": true
   },
   {
-   "kind": "poi",
-   "name": "河原稲荷神社",
+   "kind": "road",
+   "name": "宿場町通り（旧日光街道）",
+   "match": [
+    "宿場町",
+    "旧日光街道",
+    "日光街道"
+   ],
+   "near": [
+    35.7497,
+    139.8025
+   ],
+   "avoid_trunk": true,
    "optional": true
   },
   {
-   "kind": "poi",
-   "name": "源長寺",
-   "optional": true
-  },
-  {
-   "kind": "poi",
-   "name": "千住宿本陣跡",
-   "optional": true
-  },
-  {
-   "kind": "sig",
-   "name": "北千住駅入口",
-   "optional": true
+   "kind": "ll",
+   "name": "北千住駅",
+   "ll": [
+    35.750002,
+    139.804644
+   ]
   }
  ]
 }
