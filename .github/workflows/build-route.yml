@@ -1,0 +1,26 @@
+name: build-route
+on:
+  push:
+    paths: ['data/**', 'tools/**', '.github/workflows/build-route.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: build-route
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
+      - run: pip install -q requests networkx pillow
+      - run: python tools/build_route.py
+      - name: commit results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add build
+          git diff --cached --quiet || git commit -m "build: 正解線と地点の位置を更新 [skip ci]"
+          git pull --rebase -q && git push
