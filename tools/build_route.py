@@ -156,13 +156,18 @@ def main():
     for s in stops:
         base = s['name'].split('（')[0].split('・')[0]
         p, how = None, ''
+        ga = None
+        if '東京都' in s['q']:
+            ga, title = gsi_geocode(s['q'][s['q'].index('東京都'):])
+            if ga: p, how = tuple(ga), '住所(' + title + ')'
         for key in (s['name'], base):
             if key in pois:
-                p = min(pois[key], key=lambda c: min(dist(c, q) for q in codh)); how = 'OSM名前'; break
-        if not p and '東京都' in s['q']:
-            addr = s['q'][s['q'].index('東京都'):]
-            g, title = gsi_geocode(addr)
-            if g: p, how = tuple(g), '住所(' + title + ')'
+                if ga:  # 住所があれば、その近く(250m以内)のOSMの点で精密化
+                    c = min(pois[key], key=lambda c: dist(c, ga))
+                    if dist(c, ga) < 250: p, how = c, 'OSM名前＋住所'
+                else:
+                    p = min(pois[key], key=lambda c: min(dist(c, q) for q in codh)); how = 'OSM名前'
+                break
         if not p:
             g, title = gsi_geocode(s['q'])
             if g and min(dist(g, q) for q in codh) < 1500: p, how = tuple(g), '地理院検索(' + title + ')'
