@@ -128,7 +128,7 @@ def main():
         elif w['kind'] == 'll':
             cand = [tuple(w['ll'])]
         elif w['kind'] == 'road':
-            hits = [nodes[n] for n, v in road_names.items() if n in G and any(m in x for x in v for m in w['match'])]
+            hits = [nodes[n] for n, v in road_names.items() if n in G and any(m in x and not any(ex in x for ex in w.get('exclude', [])) for x in v for m in w['match'])]
             hits = [h for h in hits if dist(h, w['near']) < 500]
             if hits:
                 cand = [min(hits, key=lambda h: dist(h, w['near']))]
@@ -139,13 +139,13 @@ def main():
         n, d = nearest(p)
         if n is None:
             report.append(f"|{k+1}|{w['kind']}|{w['name']}|道路から{d:.0f}m離れていて使えず|"); continue
-        pts.append({'name': w['name'], 'node': n, 'll': nodes[n], 'avoid_trunk': w.get('avoid_trunk', False)})
+        pts.append({'name': w['name'], 'node': n, 'll': nodes[n], 'avoid_trunk': w.get('avoid_trunk', False), 'tf': w.get('trunk_factor', 1.8)})
         report.append(f"|{k+1}|{w['kind']}|{w['name']}|{nodes[n][0]:.6f},{nodes[n][1]:.6f}（候補{len(cand)}）|")
         prev = nodes[n]
     route = []; seglog = []
     for a, b in zip(pts, pts[1:]):
-        avoid = a['avoid_trunk']
-        wf = (lambda u, v, d: d['len'] * (1.8 if d['big'] else 1.0)) if avoid else (lambda u, v, d: d['len'])
+        avoid, tf = a['avoid_trunk'], a['tf']
+        wf = (lambda u, v, d: d['len'] * (tf if d['big'] else 1.0)) if avoid else (lambda u, v, d: d['len'])
         try:
             path = nx.shortest_path(G, a['node'], b['node'], weight=wf)
         except nx.NetworkXNoPath:

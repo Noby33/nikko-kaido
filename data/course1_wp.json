@@ -118,21 +118,43 @@
   {
    "kind": "sig",
    "name": "足立市場前",
-   "avoid_trunk": true
+   "avoid_trunk": true,
+   "trunk_factor": 3.0
   },
   {
    "kind": "road",
-   "name": "宿場町通り（旧日光街道）",
+   "name": "旧日光街道（千住仲町）",
    "match": [
-    "宿場町",
     "旧日光街道",
-    "日光街道"
+    "宿場通り"
+   ],
+   "exclude": [
+    "国道"
    ],
    "near": [
-    35.7497,
-    139.8025
+    35.7445,
+    139.801
    ],
    "avoid_trunk": true,
+   "trunk_factor": 3.0,
+   "optional": true
+  },
+  {
+   "kind": "road",
+   "name": "旧日光街道（千住本町）",
+   "match": [
+    "旧日光街道",
+    "宿場通り"
+   ],
+   "exclude": [
+    "国道"
+   ],
+   "near": [
+    35.7495,
+    139.8028
+   ],
+   "avoid_trunk": true,
+   "trunk_factor": 3.0,
    "optional": true
   },
   {
