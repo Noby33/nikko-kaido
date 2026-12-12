@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light only">
+<title>日光街道 下見帳</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root{color-scheme:light only;--ink:#111;--sub:#444;--line:#c8c2b4;--paper:#fffdf8;--bg:#f2eee4;--red:#c4161c;--navy:#17325c;--gold:#8a5a00;--warn:#fff1c2;--warnline:#c79400;--green:#0b6b3a;--b1:#6b3fa0;--b2:#0b6b8a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;font-size:18px;line-height:1.6;-webkit-text-size-adjust:100%}
+button{font:inherit;cursor:pointer}
+header{background:var(--navy);color:#fff;padding:12px 16px 10px}
+header h1{margin:0;font-size:1.25rem;letter-spacing:.04em}
+header p{margin:2px 0 0;font-size:.8rem;opacity:.9}
+.courses{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;background:#0f2443;scrollbar-width:none}
+.courses button{flex:none;border:2px solid #8aa0c4;background:transparent;color:#fff;border-radius:10px;padding:4px 10px;font-size:.8rem;font-weight:800;line-height:1.3;text-align:left}
+.courses button small{display:block;font-weight:600;font-size:.68rem;opacity:.85}
+.courses button[aria-pressed="true"]{background:#fff;color:var(--navy);border-color:#fff}
+.courses button.todo{border-style:dashed}
+.chead{background:var(--paper);padding:10px 16px;border-bottom:1px solid var(--line)}
+.chead h2{margin:0;font-size:1.2rem}
+.chead .sub{font-size:.85rem;color:var(--sub)}
+.chead .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.pill{font-size:.72rem;font-weight:800;border-radius:999px;padding:1px 8px;background:#efe9dc;color:#333}
+.pill.ok{background:#e1f1e8;color:var(--green)}
+.pill.wait{background:var(--warn);color:#6a4a00}
+#map{height:40vh;min-height:250px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;padding:6px 12px;font-size:.74rem;background:var(--paper);border-bottom:1px solid var(--line);color:var(--sub)}
+.legend i{display:inline-block;width:26px;height:0;vertical-align:middle;margin-right:4px}
+.legend .plate{display:inline-block;background:#1d4f9e;color:#fff;font-weight:800;border:1.5px solid #fff;outline:1px solid #1d4f9e;border-radius:3px;padding:0 5px;font-size:.72rem;margin-right:4px}
+.sigbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 12px;font-size:.76rem;background:#eef3fb;border-bottom:1px solid var(--line);color:#1d3d70}
+.sigbar button{border:1.5px solid #1d4f9e;background:#fff;color:#1d4f9e;border-radius:8px;padding:2px 8px;font-size:.74rem;font-weight:800}
+.sigbar button[aria-pressed="true"]{background:#1d4f9e;color:#fff}
+.xsign{background:none;border:0}
+.xsign div{display:inline-block;transform:translate(-50%,-125%);background:#1d4f9e;color:#fff;font-weight:800;font-size:13px;line-height:1.25;white-space:nowrap;border:2px solid #fff;border-radius:3px;padding:1px 6px;box-shadow:0 0 0 1px #1d4f9e,0 2px 4px rgba(0,0,0,.35);text-align:center;font-family:"Hiragino Sans","Noto Sans JP",sans-serif}
+.xsign div small{display:block;font-size:9px;font-weight:700;letter-spacing:.02em;opacity:.95}
+.xsign.book div{font-size:15px;box-shadow:0 0 0 3px #e08a00,0 2px 5px rgba(0,0,0,.4)}
+.xsign i{position:absolute;left:0;top:0;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#1d4f9e;border:2px solid #fff}
+#map.zlo .xsign:not(.book){display:none}
+#map.zmid .xsign:not(.book) small{display:none}
+.osmb{display:inline-block;font-size:.68rem;font-weight:800;border-radius:6px;padding:0 6px;margin-left:4px;vertical-align:middle;cursor:pointer}
+.osmb.y{background:#1d4f9e;color:#fff}.osmb.n{background:#eee;color:#666}
+.trk{padding:10px 12px;background:#fff7f7;border-bottom:3px solid var(--navy)}
+.trk .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.trk button,.trk label.file{border:2px solid var(--red);background:#fff;color:var(--red);border-radius:10px;padding:6px 10px;font-size:.8rem;font-weight:800}
+.trk button.rec{background:var(--red);color:#fff}
+.trk button.rec.on{animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.6}}
+.trk .stat{font-size:.78rem;color:var(--sub);margin-top:4px}
+.trk input[type=file]{display:none}
+.views{display:grid;grid-template-columns:repeat(6,1fr);position:sticky;top:0;z-index:600;background:var(--bg);border-bottom:2px solid var(--line)}
+.views button{border:0;background:none;padding:10px 2px 8px;font-size:.78rem;font-weight:800;color:var(--sub);border-bottom:4px solid transparent}
+.views button[aria-selected="true"]{color:var(--navy);border-bottom-color:var(--navy)}
+.filter{display:flex;gap:6px;padding:8px 12px 0;overflow-x:auto}
+.filter button{flex:none;font-size:.78rem;font-weight:800;padding:5px 11px;border-radius:999px;border:2px solid var(--navy);background:#fff;color:var(--navy)}
+.filter button[aria-pressed="true"]{background:var(--navy);color:#fff}
+.count{padding:6px 14px 0;font-size:.8rem;color:var(--sub)}
+main{padding:10px 12px 24px;max-width:760px;margin:0 auto}
+.card{background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:14px;margin:0 0 10px}
+.card.r-star{border-color:var(--red)}
+.card.r-x{opacity:.55}
+.card.hl{box-shadow:0 0 0 4px rgba(196,22,28,.25)}
+.head{display:flex;gap:12px;align-items:flex-start}
+.no{flex:none;width:44px;height:44px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.1rem}
+.r-star .no{background:var(--red)}
+.no.ex{background:#7a6a50}
+.no.post{background:var(--navy);font-size:.8rem}
+.ttl{flex:1;min-width:0}
+.ttl h3{margin:0;font-size:1.2rem;line-height:1.35}
+.kana{font-size:.74rem;color:var(--sub)}
+.tag{display:inline-block;font-size:.7rem;font-weight:800;border:1.5px solid var(--gold);color:var(--gold);border-radius:6px;padding:0 6px;margin:4px 4px 0 0}
+.src{display:inline-block;font-size:.68rem;font-weight:800;border-radius:6px;padding:0 6px;margin:4px 4px 0 0;color:#fff}
+.src.s12{background:linear-gradient(90deg,var(--b1) 50%,var(--b2) 50%)}
+.src.s1{background:var(--b1)}.src.s2{background:var(--b2)}.src.sC{background:#777}
+.note{margin:10px 0 0;font-size:.95rem}
+details{margin-top:6px}
+summary{font-weight:700;font-size:.85rem;color:var(--gold);padding:4px 0;cursor:pointer}
+.more{font-size:.9rem;color:var(--sub);margin:4px 0 0}
+.both{margin-top:10px;font-size:.88rem;background:var(--warn);border-left:5px solid var(--warnline);padding:8px 10px;border-radius:6px}
+.both b{display:block}
+.rank{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+.rank button{font-size:.8rem;font-weight:800;padding:8px 2px;border-radius:8px;border:2px solid var(--line);background:#fff;color:var(--sub)}
+.rank button[aria-pressed="true"][data-r="star"]{background:var(--red);border-color:var(--red);color:#fff}
+.rank button[aria-pressed="true"][data-r="circle"]{background:var(--green);border-color:var(--green);color:#fff}
+.rank button[aria-pressed="true"][data-r="dot"]{background:#555;border-color:#555;color:#fff}
+.rank button[aria-pressed="true"][data-r="x"]{background:#ddd;border-color:#999;color:#333}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.btns a,.btns button{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;font-weight:800;font-size:.85rem;padding:10px 6px;border-radius:10px;border:2px solid var(--navy);color:var(--navy);background:#fff;min-height:48px}
+.btns .primary{background:var(--navy);color:#fff}
+.btns .got{border-color:var(--green);color:var(--green)}
+textarea{width:100%;font:inherit;font-size:.92rem;padding:8px;border:2px solid var(--line);border-radius:8px;min-height:60px;background:#fff;color:var(--ink);margin-top:8px}
+.mini{display:flex;gap:10px;align-items:flex-start;padding:8px 12px;margin:0 0 10px;border-radius:10px;font-size:.88rem}
+.mini b{display:block;font-size:.98rem}
+.mini.sig{background:#e6f3ec;border-left:6px solid var(--green)}
+.mini.info{background:#f4f1ea;border-left:6px solid #9a907c}
+.mini.wc,.mini.meal{background:var(--warn);border-left:6px solid var(--warnline)}
+.mini.start,.mini.goal{background:var(--navy);color:#fff}
+.mini.todo{background:#fff;border:2px dashed var(--warnline)}
+.mini .ic{font-size:1.3rem;line-height:1.2}
+.mini a{color:inherit;font-weight:800}
+.mini .lb{font-size:.75rem;margin-left:4px;border:1px solid currentColor;background:none;color:inherit;border-radius:6px;padding:0 6px}
+.rtsum{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.xvb{display:inline-block;font-size:.68rem;font-weight:800;border-radius:6px;padding:0 6px;vertical-align:middle}
+.xvb.ok{background:#e1f1e8;color:var(--green)}.xvb.o1{background:#ece4f6;color:var(--b1)}.xvb.o2{background:#e0f0f5;color:var(--b2)}.xvb.two{background:var(--warn);color:#6a4a00}
+.rt{display:grid;grid-template-columns:30px 1fr;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.rt .ri{font-size:1.15rem;text-align:center;line-height:1.4}
+.rt .rn{font-weight:800;font-size:.98rem}
+.rt.sig .rn{color:var(--green)}
+.rt.pass .rn{font-weight:700;color:var(--sub)}
+.rt .turn{display:inline-block;font-size:.75rem;background:var(--navy);color:#fff;border-radius:6px;padding:0 6px}
+.rt .rs{font-size:.84rem;color:var(--sub);margin-top:2px}
+.hide{display:none!important}
+.yr{display:grid;grid-template-columns:64px 1fr;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.yr .y{font-weight:900;font-size:1.05rem;color:var(--navy);line-height:1.2}
+.yr .y small{display:block;font-size:.7rem;color:var(--sub);font-weight:700}
+.yr .ev{font-size:.88rem}
+.yr .ev b{cursor:pointer;color:var(--red);text-decoration:underline}
+.yr.multi .y{color:var(--red)}
+.th{background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px}
+.th h3{margin:0;font-size:1.05rem}
+.th p{margin:4px 0 8px;font-size:.88rem;color:var(--sub)}
+.th .chips{display:flex;flex-wrap:wrap;gap:6px}
+.th .chips button{border:2px solid var(--red);color:var(--red);background:#fff;border-radius:999px;font-size:.78rem;font-weight:800;padding:3px 10px}
+.th .go{margin-top:8px;border:0;background:var(--red);color:#fff;border-radius:8px;padding:6px 12px;font-weight:800;font-size:.8rem}
+.qa{background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px}
+.qa .q{font-weight:800}
+.qa .q:before{content:"Q ";color:var(--red)}
+.qa .a{font-size:.9rem;margin-top:6px}
+.qa .a:before{content:"A ";color:var(--green);font-weight:900}
+.qa .s{font-size:.72rem;color:var(--sub);margin-top:4px}
+.xv{background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px}
+.xv h3{margin:0 0 6px;font-size:1.05rem}
+.bar{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:6px 0;font-size:.7rem;font-weight:800;color:#fff}
+.bar div{min-width:6px}
+.xv ul{margin:6px 0 0;padding-left:1.2em;font-size:.88rem}
+.xv li b{cursor:pointer;text-decoration:underline}
+.export{display:block;width:100%;font-weight:800;padding:14px;border-radius:12px;border:2px solid var(--gold);background:#fff;color:var(--gold);margin:8px 0 16px}
+footer{font-size:.72rem;color:var(--sub);padding:0 4px;line-height:1.6}
+footer p{margin:0 0 8px}
+.empty{padding:24px 8px;color:var(--sub);font-size:.9rem}
+</style>
+</head>
+<body>
+<header>
+  <h1>日光街道 下見帳</h1>
+  <p>底本1『ちゃんと歩ける日光街道』× 底本2『40代からの街道歩き《日光街道編》』</p>
+</header>
+<nav class="courses" id="courses" aria-label="コース"></nav>
+<section class="chead" id="chead"></section>
+<div id="map" role="application" aria-label="地図"></div>
+<div class="legend">
+  <span><i style="border-top:5px solid #d00"></i>赤線＝正解の道筋（底本1・2から作成）</span>
+  <span><i style="border-top:4px solid #7a7a7a"></i>灰線＝下見ログ（あとで見返す用）</span>
+  <span><i style="border-top:3px dashed #d00;opacity:.6"></i>点線＝CODH概略線（参考）</span>
+  <span><span class="plate">室町三丁目南</span>交差点名（オレンジ枠＝底本の道順に出る交差点）</span>
+</div>
+<div class="sigbar" id="sigbar"><span id="sigStat">交差点名：読み込み前</span><button type="button" id="sigAll" aria-pressed="false">街道から離れた交差点も表示</button><button type="button" id="sigReload">🔄 再取得</button></div>
+<section class="trk" aria-label="下見ログ">
+  <div class="row">
+    <label class="file">📂 下見ログ(GPX)を読込<input type="file" id="fileIn" accept=".gpx,.geojson,.json,application/gpx+xml,application/geo+json,application/json"></label>
+    <button type="button" id="dlBtn">💾 地点の位置を書き出し</button>
+    <button type="button" id="clrBtn">🗑</button>
+  </div>
+  <div class="stat" id="trkStat"></div>
+</section>
+<div class="views" role="tablist">
+  <button role="tab" data-v="pts" aria-selected="true">地点</button>
+  <button role="tab" data-v="rt" aria-selected="false">道順</button>
+  <button role="tab" data-v="xv" aria-selected="false">照合</button>
+  <button role="tab" data-v="yr" aria-selected="false">年表</button>
+  <button role="tab" data-v="th" aria-selected="false">テーマ</button>
+  <button role="tab" data-v="qa" aria-selected="false">問答</button>
+</div>
+<div id="ptsBar">
+  <div class="filter" id="filter" role="group" aria-label="絞り込み">
+    <button type="button" data-f="all" aria-pressed="true">すべて</button>
+    <button type="button" data-f="use" aria-pressed="false">採用分</button>
+    <button type="button" data-f="star" aria-pressed="false">★だけ</button>
+    <button type="button" data-f="b12" aria-pressed="false">両本に載る</button>
+    <button type="button" data-f="sig" aria-pressed="false">🚦交差点</button>
+    <button type="button" data-f="todo" aria-pressed="false">位置が未登録</button>
+  </div>
+  <div class="count" id="count"></div>
+</div>
+<main id="view"></main>
+<main style="padding-top:0">
+  <button type="button" class="export" id="exportBtn">このコースの下見結果をまとめてコピー</button>
+  <footer>
+    <p><b>線の見方</b>：赤線は、底本1・2の地図の赤い街道線をもとに、国土地理院の道路中心線に沿わせて作る「正解の道筋」です（準備中のコースは、CODHの概略線を点線で出しています）。灰色の線は下見ログです。GPSは記録アプリにバックグラウンドで常時記録させ、あとでGPXファイルを読み込んで、赤線と見比べて振り返ります。</p>
+    <p><b>照合の考え方</b>：両方の本に載る地点は話の柱（★◯の候補）にします。片方だけの地点はプラスアルファにします。説明が食い違う所は⚖両説として想定問答に回します。年表は、両方の本の年代を並べ、同じ年の出来事を地点をまたいでつなげます。</p>
+    <p>出典：『ちゃんと歩ける日光街道』（正式な書名・著者・出版社は奥付で要確認）／内田晃・街道歩き委員会『40代からの街道歩き《日光街道編》』創英社／三省堂書店（ISBN978-4-86659-001-1）。街道線・宿場：『江戸主要街道データセット』『江戸宿場データセット』（ROIS-DS人文学オープンデータ共同利用センター作成）doi:10.20676/00000452、CC BY 4.0。背景地図：国土地理院 地理院タイル。交差点名：© OpenStreetMap contributors（ODbL）。OSMの交差点名は有志の登録によるもので、抜けや古い名前があり得ます。</p>
+  </footer>
+</main>
+<script>
+const DATA = {"courses":[{"id":"c1","no":"1","title":"日本橋 → 千住","sub":"五街道の起点を発ち江戸の名所を巡る","page":"p.11","mode":"walk","status":"底本1・2 取込済","dist":"底本1：二里八町(8.8km)／底本2：約11.6km・約3時間（寄り道込）","codh":7.8,"line":[[35.68752,139.77346],[35.68897,139.77774],[35.69225,139.78249],[35.69464,139.78536],[35.69499,139.78546],[35.69528,139.78479],[35.69562,139.785],[35.69554,139.78523],[35.698251,139.786919],[35.70179,139.78928],[35.704794,139.792846],[35.70569,139.79378],[35.706391,139.794425],[35.70849,139.79593],[35.70925,139.79675],[35.71163,139.79844],[35.71306,139.79981],[35.71352,139.800493],[35.71392,139.80092],[35.71515,139.80194],[35.71698,139.80198],[35.71886,139.80178],[35.719242,139.801924],[35.71986,139.80193],[35.72548,139.80113],[35.73124,139.7984],[35.73665,139.79681],[35.73825,139.79695],[35.73877,139.79716],[35.74672,139.80129],[35.75461,139.80453]],"stops":[{"k":"start","name":"日本橋駅","note":"地下鉄銀座線・東西線・浅草線。ここから出発します","q":"日本橋駅"},{"n":1,"name":"日本橋","kana":"にほんばし","rank":"star","q":"日本橋 東京都中央区日本橋","tags":["五街道の起点"],"note":"慶長8年(1603年)に最初の橋が架かりました。現在の橋は明治44年(1911年)の完成。橋柱の揮毫は15代将軍徳川慶喜で、道路の中央に日本国道路元標が埋め込まれています。","more":"橋の北側に魚河岸、南側に高札場と罪人のさらし場がありました。日本橋魚河岸跡の乙姫像、日本橋由来碑もあります。 底本1：慶長8年(1603年)の架橋で、昔も今も街道の起点。","src":"1・2"},{"n":null,"name":"日本国道路元標","rank":"dot","note":"橋の中央に埋め込まれています。北詰の「元標の広場」に複製があります","src":"1","x":true,"q":"日本国道路元標 元標の広場","id":"e2"},{"n":null,"name":"高札場跡","rank":"dot","note":"庶民へのお触れ（掟書）を掲げた所です（花の広場）","src":"1","x":true,"q":"日本橋 花の広場","id":"e3"},{"n":null,"name":"晒し場跡","rank":"x","note":"密通した男女や心中未遂の者などが晒された所です（滝の広場）","src":"1","x":true,"q":"日本橋 滝の広場","id":"e4"},{"n":null,"name":"日本橋魚河岸跡","rank":"dot","note":"関東大震災の後、築地に移転しました（乙姫広場）。乙姫像があります","src":"1・2","x":true,"q":"日本橋魚河岸跡","id":"e5"},{"n":null,"name":"福徳神社","rank":"x","note":"家康が江戸入府の直後に参詣しました。慶長19年(1614年)には2代将軍秀忠も参詣し、「福徳とはめでたい神号だ」とたたえたと伝わります","src":"1","x":true,"q":"福徳神社 中央区日本橋室町","id":"e6"},{"k":"sig","name":"室町三丁目南","note":"江戸方面からは右折します（底本1・2とも）。この先の昭和通り（国道4号）は、底本1では地下横断歩道でくぐり、底本2では左に少し歩いた交差点で渡ります（⚖両説、「道順」タブ参照）","both":null},{"n":null,"name":"小津和紙","rank":"dot","note":"承応2年(1653年)創業です（底本1）","src":"1・2","x":true,"q":"小津和紙","id":"e8"},{"n":null,"name":"於竹大日如来井戸跡","rank":"x","note":"大伝馬町の名主・馬込家の下女「お竹」は大日如来の化身とされ、5代将軍綱吉の母・桂昌院の信仰も篤かったと伝わります","src":"1","x":true,"q":"於竹大日如来井戸跡","id":"e9"},{"n":null,"name":"宝田恵比寿神社","rank":"dot","note":"宝田村の鎮守で、江戸城の拡張に伴いこの地に移りました。浅漬け大根の「べったら市」で知られます","src":"1","x":true,"q":"宝田恵比寿神社","id":"e10"},{"n":null,"name":"大伝馬町・旧日光街道本通り標石","rank":"dot","note":"家康の江戸入府に従って三河から来た馬込勘解由が名主となり、伝馬の取締役を務めました。旧日光街道本通りの標石があります","src":"1","x":true,"q":"旧日光街道本通り 標石 大伝馬町","id":"e11"},{"k":"info","name":"江戸屋","note":"享保3年(1718年)創業の刷毛・ブラシ店で、屋号は将軍家から与えられたものです（底本2）","q":"江戸屋 刷毛 日本橋大伝馬町"},{"n":2,"name":"十思公園","kana":"じっしこうえん","rank":"star","q":"十思公園 東京都中央区日本橋小伝馬町5-2","tags":["伝馬町牢屋敷跡"],"note":"伝馬町牢屋敷の跡地。幕末、長州藩の吉田松陰が安政の大獄で投獄され、ここで処刑されました。園内に「松陰先生終焉之地」碑があります。","more":"平成24年(2012年)に発掘された牢屋敷の石垣が移築・復元されています。隣の十思スクエア別館1階に牢屋敷の模型があります。時の鐘もあります。 底本1：「石町時の鐘」は、処刑の日に刻限をわざと遅らせたことから「情けの鐘」と呼ばれました。","src":"1・2"},{"n":null,"name":"大安楽寺","rank":"dot","note":"伝馬町牢屋敷の処刑場の跡で、境内に刑死者を供養する「延命地蔵尊」があります","src":"1","x":true,"q":"大安楽寺 日本橋小伝馬町","id":"e14"},{"k":"info","name":"馬喰町","note":"馬市が立ち、伝馬用の馬を供給した町です。博労（馬の仲買人）が住んだので、当初は「博労町」と呼ばれました（底本1）"},{"n":null,"name":"郡代屋敷跡","rank":"dot","note":"関東一円の幕府直轄地（天領）を支配した関東郡代の屋敷跡です","src":"1・2","x":true,"q":"郡代屋敷跡","id":"e16"},{"n":null,"name":"浅草見附跡","rank":"circle","note":"江戸城外郭の城門で「浅草御門」と呼ばれました。振袖火事のとき、伝馬町牢屋敷の囚人が脱獄したという誤報を信じた役人が門を閉じ、2万人以上が犠牲になったと伝わります","src":"1・2","x":true,"q":"浅草見附跡","id":"e17"},{"k":"sig","name":"浅草橋","note":"寛永13年(1636年)の架橋で、当初は「浅草御門橋」と呼ばれました（底本1）。底本1の地図注記：この付近で、江戸方面からは突き当たりを左折／日光方面からは斜め右に入る"},{"n":null,"name":"銀杏岡八幡神社","rank":"x","note":"永承6年(1051年)、源義家が奥州へ出征するとき、隅田川を流れ着いた銀杏の枝を地面に刺して勝利を祈ったと伝わります。戦の後、大きく茂った銀杏に感謝して八幡宮を勧請しました","src":"1","x":true,"q":"銀杏岡八幡神社","id":"e19"},{"n":null,"name":"須賀神社","rank":"x","note":"底本1の地図では「蔵前の総鎮守」と注記されています（読み取り要確認）","src":"1","x":true,"q":"須賀神社 台東区浅草橋","id":"e20"},{"n":3,"name":"第六天榊神社","kana":"だいろくてんさかきじんじゃ","rank":"circle","q":"第六天榊神社 東京都台東区蔵前1-4-3","note":"日本武尊が創建したと伝わる古社です。","more":"明治7年(1874年)から明治14年(1881年)まで、公立図書館「浅草文庫」がありました。蔵書は11万余冊とも13万余冊とも伝わります（本書の記載のまま両説）。境内に高さ4mの浅草文庫跡碑があります。 底本1：明治7年(1874年)創立の官立図書館の跡。","src":"1・2"},{"n":null,"name":"鳥越神社","rank":"x","note":"この地の産土神です。「千貫神輿」は江戸一の重さを誇ります（寄り道）","src":"1","x":true,"q":"鳥越神社","id":"e22"},{"n":null,"name":"天文台跡","rank":"x","note":"伊能忠敬の師、天文方の高橋至時がここで天文観測をしました","src":"1","x":true,"q":"浅草天文台跡","id":"e23"},{"k":"sig","name":"蔵前一丁目","note":"底本1の地図注記：江戸方面からはY字路を右に進む"},{"n":null,"name":"首尾の松跡","rank":"x","note":"吉原帰りの遊客が、ここで昨夜の首尾を語り合ったといいます","src":"1","x":true,"q":"首尾の松 蔵前","id":"e25"},{"n":null,"name":"浅草御蔵跡","rank":"circle","note":"天領から集めた年貢米を貯えた幕府の米蔵です。主に旗本・御家人の給米に充てられ、「蔵前」の地名の由来になりました","src":"1・2","x":true,"q":"浅草御蔵跡碑","id":"e26"},{"n":null,"name":"松平西福寺","rank":"x","note":"武田信玄の娘で家康の側室となった竹姫（良雲院）の菩提寺です。彰義隊士の墓があります","src":"1","x":true,"q":"松平西福寺 蔵前","id":"e27"},{"n":null,"name":"揖取稲荷神社","rank":"x","note":"御蔵造営用の石材を運ぶ船が遠州灘で遭難しかかったとき、現れて船を救ったという稲荷を祀ります","src":"1","x":true,"q":"揖取稲荷神社","id":"e28"},{"n":null,"name":"蔵前神社","rank":"x","note":"5代将軍綱吉が、江戸城の鬼門除けの守護神として京の石清水八幡宮を勧請しました","src":"1","x":true,"q":"蔵前神社","id":"e29"},{"n":null,"name":"榧寺","rank":"x","note":"樹齢千年の榧の木がありましたが、享保の台風で倒れてしまいました","src":"1","x":true,"q":"榧寺 蔵前","id":"e30"},{"k":"sig","name":"厩橋","note":""},{"n":null,"name":"諏訪神社","rank":"x","note":"諏訪大社（上社）の分霊を勧請しました","src":"1","x":true,"q":"諏訪神社 台東区駒形","id":"e32"},{"k":"sig","name":"駒形一丁目","note":"底本1の地図注記：この付近で、江戸方面からはY字路を左に進む"},{"k":"meal","name":"駒形どぜう本店","note":"食事の候補。底本1：創業は享和元年(1801年)。文化3年(1806年)の大火に遭い、それまでの「どぢやう」の4文字では縁起が悪いと「どぜう」の3文字に改めました。店前に久保田万太郎の句碑「神輿まつまのどぜう汁すすりけり」があります","q":"駒形どぜう本店","src":"1・2"},{"k":"sig","name":"駒形橋西詰","note":""},{"n":4,"name":"駒形堂","kana":"こまがたどう","rank":"circle","q":"駒形堂 東京都台東区雷門2-2-3","note":"浅草寺の発祥地とされます。推古天皇36年(628年)、漁師の檜前浜成・竹成兄弟が網にかかった本尊を草庵に祀ったのが浅草寺の始まりで、その草庵の地がここだとされています。","more":"毎月19日は縁日で、本尊が開帳されます。浅草観音戒殺碑があります。 底本1：境内の「浅草観音戒殺碑」は、駒形堂から十町余りの川筋での魚介の殺生を禁じたもの。浅草寺の観音像が隅田川から現れた霊地です。底本1の地図注記：吾妻橋付近で、江戸方面からは左折し、Y字路を右に進む／日光方面からは右折する。","src":"1・2"},{"n":null,"name":"浅草寺雷門（風雷神門）","rank":"circle","note":"風袋を担いで天空を駆ける風神像と、虎の褌を締め連鼓を打つ雷神像が祀られています","src":"1・2","x":true,"q":"雷門","id":"e37"},{"k":"wc","name":"浅草文化観光センター","note":"8階に無料の展望テラスがあります。トイレ休憩に重宝します（底本2）。底本1の地図注記：江戸方面からは突き当たりを右折／日光方面からは左折する","q":"浅草文化観光センター","src":"1・2"},{"n":null,"name":"浅草の一里塚（推定地）","rank":"circle","note":"江戸日本橋から一里目です。「浅草文化観光センター」の辺りにあったともいいますが、位置は分かっていません（底本1）","src":"1","x":true,"q":"浅草文化観光センター","id":"e39"},{"n":5,"name":"浅草寺","kana":"せんそうじ","rank":"star","q":"浅草寺 東京都台東区浅草2-3-1","tags":["寄り道"],"note":"聖観音宗の総本山で、昭和24年(1949年)までは天台宗でした。本尊は大化元年(645年)に勝海上人が絶対秘仏にしたため、真偽は定かではありません。江戸時代の俗説では1寸8分（約5cm）の大きさといわれました。","more":"本堂は昭和33年(1958年)の再建です。雷門から仲見世通りに入ります。 底本1：本尊は推古天皇36年(628年)に隅田川で漁網にかかった聖観音像。天正18年(1590年)に江戸へ入った家康は、浅草寺を祈願寺としました。","src":"1・2"},{"n":6,"name":"浅草神社","kana":"あさくさじんじゃ","rank":"circle","q":"浅草神社 東京都台東区浅草2-3-1","note":"浅草寺の本尊を見つけた檜前浜成・竹成兄弟と、草庵を提供した土師真中知を祀ります。","more":"5月の三社祭は江戸三大祭の一つ。江戸時代造の夫婦狛犬があります。社殿は権現造りです。","src":"2"},{"n":7,"name":"姥ヶ池跡","kana":"うばがいけあと","rank":"dot","q":"姥ヶ池 花川戸公園 東京都台東区花川戸2-4","note":"明治24年(1891年)まで大きな池がありました。旅人を襲う老婆と娘の鬼女伝説が残ります。","src":"1・2","more":"底本1：一軒家に住む姥と娘が旅人を泊め、寝ているところに石を落として金品を奪っていました。あるとき観音が若者に化身して泊まると、心惹かれた娘が身代わりに寝床に入り、それを知らない姥が石を落として娘は死んでしまいます。悪行を悔いた姥はこの池に身を投げて果てました。花川戸公園内に「姥ケ池之旧跡」碑があります。"},{"k":"sig","name":"言問橋西","note":"底本1の地図注記：この付近で、江戸方面からはY字路を斜め左に入る／日光方面からはY字路を斜め右に進む"},{"n":null,"name":"江戸猿若町市村座跡","rank":"x","note":"天保12年(1841年)、老中水野忠邦の「天保の改革」で、江戸市中の芝居小屋が猿若町に集められました","src":"1","x":true,"q":"江戸猿若町市村座跡","id":"e44"},{"n":8,"name":"待乳山聖天","kana":"まつちやましょうでん","rank":"circle","q":"待乳山聖天 東京都台東区浅草7-4-1","note":"浅草寺の支院の一つです。縁起では推古天皇9年(601年)の干ばつのとき、十一面観音が大聖歓喜天の姿で現れて人々を救ったとされます。","more":"本堂は約10mの高台に立ち、江戸時代は文人墨客にも愛された眺めの名所でした。お供えの大根は健康・夫婦和合、巾着は商売繁盛の意味です。","src":"1・2"},{"n":9,"name":"今戸神社","kana":"いまどじんじゃ","rank":"circle","q":"今戸神社 東京都台東区今戸1-5-22","note":"平安時代後期、源頼義・義家父子が京都の石清水八幡を勧請したのが始まりと伝わります。招き猫発祥の地ともいわれます。","more":"幕末、御典医の松本良順がここに仮住まいし、新選組の沖田総司を看病したといわれます。底本1：「今戸焼発祥之地」碑もあります。今戸焼は江戸を代表する素焼の陶磁器でした。","src":"1・2","both":"底本1：境内に新選組一番隊長「沖田総司終焉之地」碑があり、労咳を患った総司はこの地で亡くなった、享年二十五歳、と言い切っています。／底本2：松本良順が仮住まいし、沖田総司を他界するまで看病した「といわれている」と伝聞の書き方です。没した場所を千駄ヶ谷とする説もあるので、両方を紹介します。"},{"n":10,"name":"山谷堀公園","kana":"さんやぼりこうえん","rank":"dot","q":"山谷堀公園 台東区","note":"隅田川へ抜けた山谷堀の一部を整備した公園です。かつては船で新吉原へ向かう粋人が多く通りました。春は桜が美しい所です。","src":"1・2","more":"底本1：現「山谷堀公園」。吉原への遊客は猪牙舟で繰り出しました。"},{"n":null,"name":"見返り柳","rank":"x","note":"新吉原帰りの遊客が、後ろ髪を引かれてこの柳の所で振り返ったといいます（寄り道）","src":"1","x":true,"q":"見返り柳","id":"e48"},{"n":null,"name":"春慶院","rank":"x","note":"新吉原の名妓、二代目高尾太夫の墓があります。万治3年(1660年)、仙台藩主伊達綱宗の意に従わなかったため斬殺されたと伝わり、墓石に辞世「寒風にもろくもくつる紅葉かな」が刻まれています","src":"1","x":true,"q":"春慶院 東浅草","id":"e49"},{"k":"sig","name":"浅草交番前","note":"底本1の地図では「浅草交番前」。底本2の地図で「浅草高前」と読んだ交差点と同じとみられます。現地で表示板を確かめます"},{"n":null,"name":"駿馬塚","rank":"x","note":"康平年間(1058〜1065年)、源義家が陸奥へ出征するとき、愛馬「青海原」がここで絶命し、葬ったと伝わります","src":"1","x":true,"q":"駿馬塚","id":"e51"},{"n":null,"name":"東禅寺","rank":"dot","note":"江戸六地蔵の一つ、宝永7年(1710年)造立の銅造地蔵菩薩坐像（都有形文化財）があります","src":"1","x":true,"q":"東禅寺 東浅草","id":"e52"},{"k":"sig","name":"泪橋","note":"小塚原刑場へ引き立てられる罪人と身内の者が、ここで涙の別れをしました（底本1）。底本2：山谷堀公園から15分ほどで、この先JRの線路を越えます"},{"n":null,"name":"小塚原刑場跡","rank":"star","note":"処刑された遺体は放置され、一帯には死臭が漂っていたといいます。街道筋は刑場にちなんで「コツ（骨）通り」と呼ばれました（底本1）","src":"1","x":true,"q":"小塚原刑場跡","id":"e54"},{"n":11,"name":"首切り地蔵（延命寺）","kana":"くびきりじぞう（えんめいじ）","rank":"star","q":"延命寺 首切り地蔵 東京都荒川区南千住2-34-5","tags":["小塚原刑場跡"],"note":"小塚原刑場の刑死者を弔うため、寛保元年(1741年)に建てられました。20数個の花崗岩で造られ、高さは約4mです。","more":"このあたりは江戸の三大刑場の一つ、小塚原刑場でした。地蔵の前の題目塔は元禄11年(1698年)の建立です。刑死者は20余万人といわれます。","src":"1・2"},{"n":12,"name":"回向院","kana":"えこういん","rank":"star","q":"回向院 東京都荒川区南千住5-33-13","note":"寛文7年(1667年)の開創。杉田玄白らが刑死者の腑分けに立ち会い、『解体新書』を記した縁で、観臓記念碑があります。","more":"墓所には吉田松陰が最初に葬られた墓があります（のちに世田谷の松陰神社の地へ改葬）。②十思公園と話をつなげられます。高橋お伝、鼠小僧の墓もあります。 底本1：明和8年(1771年)、蘭学者杉田玄白らがここで刑死者の解剖に立ち会い、「解体新書」の翻訳に取り組みました。","src":"1・2"},{"k":"info","name":"エレベーター付きの跨線橋","note":"回向院とJR常磐線の間の小道を歩き、跨線橋で北側に渡ります。右手に貨物列車のターミナルが見えます（底本2）"},{"n":13,"name":"浄閑寺","kana":"じょうかんじ","rank":"circle","q":"浄閑寺 東京都荒川区南千住2-1-12","tags":["寄り道"],"note":"安政2年(1855年)の大地震で、新吉原の遊女の亡骸が多く運び込まれたことから「投げ込み寺」と呼ばれました。","more":"作家の永井荷風が何度も足を運び、筆塚が残ります。遊女の供養塔には「生きては苦界、死しては浄閑寺」の川柳が刻まれています。","src":"2"},{"n":14,"name":"円通寺","kana":"えんつうじ","rank":"circle","q":"円通寺 東京都荒川区南千住1-59-11","tags":["寄り道"],"note":"延暦10年(791年)に坂上田村麻呂が創建したとされる曹洞宗の寺です。","more":"上野戦争の後、住職が新政府に願い出て、放置されていた旧幕府軍（彰義隊）の亡骸を弔いました。その縁で、明治40年(1907年)に上野寛永寺の黒門が移されています。生々しい弾痕が残ります。","src":"1・2"},{"n":null,"name":"西光寺","rank":"x","note":"本尊は「笹団子如来」と呼ばれます。団子を笹の枝に刺して供えると病に霊験があったといいます","src":"1","x":true,"q":"西光寺 南千住","id":"e60"},{"k":"sig","name":"南千住","note":"底本1の地図注記：この先、江戸方面からは国道に合流する／日光方面からはY字路を左に進む"},{"n":15,"name":"素盞雄神社","kana":"すさのおじんじゃ","rank":"circle","q":"素盞雄神社 東京都荒川区南千住6-60-1","note":"1200余年前、修験道の開祖・役小角の高弟の黒珍が、小塚の中の瑞光石から現れた二柱の神のお告げを受けて祀ったのが始まりとされます。","more":"拝殿前の狛犬は今にも飛びかかりそうな姿です。境内に芭蕉の句碑があります。 底本1：境内に「小塚原」の地名の由来となった小塚（瑞光石）や大銀杏、文政3年(1820年)建立の「芭蕉旅立記念碑」があります。","src":"1・2"},{"n":null,"name":"熊野神社","rank":"x","note":"千住大橋を架けるときに成就を祈願し、完成後は残材で社殿を修理したと伝わります","src":"1","x":true,"q":"熊野神社 南千住","id":"e63"},{"n":16,"name":"千住大橋","kana":"せんじゅおおはし","rank":"star","q":"千住大橋","tags":["奥の細道 矢立初めの地"],"note":"文禄3年(1594年)、徳川家康が隅田川に架けた最初の橋です。工事は難航し、関東郡代の伊奈忠次が奉行を務めて熊野権現に祈願したといいます。","more":"歌川広重の『名所江戸百景』にも描かれました。現在の橋は関東大震災の後に架けられたものです。元禄2年(1689年)、松尾芭蕉はここから『おくのほそ道』の旅を始めました。上陸したのが北岸（足立区）か南岸（荒川区）かは謎とされ、両岸に矢立初めの碑・芭蕉像があります（本書の記載）。","src":"1・2"},{"n":null,"name":"奥の細道矢立初めの地碑・芭蕉像","rank":"circle","note":"芭蕉は深川から舟で千住に着き、「奥の細道」へ旅立つときに矢立初めの句「行く春や鳥啼き魚の目は泪」を詠みました","src":"1・2","x":true,"q":"奥の細道 矢立初めの地","id":"e65"},{"n":17,"name":"橋戸稲荷神社","kana":"はしどいなりじんじゃ","rank":"dot","q":"橋戸稲荷神社 東京都足立区千住橋戸町25","note":"安政6年(1859年)に再建された本殿は、足立区唯一の土蔵造りです。扉の内側に、伊豆の長八の鏝絵「親子狐」が描かれています。","more":"本物の鏝絵の公開は年3回。レプリカは通年見られます。","src":"1・2"},{"n":null,"name":"道標（右国道四号・左旧日光道中）","rank":"dot","note":"「右国道四号」「左旧日光道中」と刻まれています。底本1の地図注記：足立市場前付近で、江戸方面からは斜め右に入る／日光方面からは国道に合流する。底本2：足立市場前のY字路を右へ","src":"1","x":true,"q":"千住 道標 旧日光道中 足立市場前","id":"e67"},{"n":18,"name":"やっちゃ場跡","kana":"やっちゃばあと","rank":"circle","q":"千住 やっちゃ場跡","note":"神田・駒込と並ぶ江戸三大青物市場の一つで、幕府の御用市場でもありました。競りのかけ声「やっちゃ」が名の由来です。","more":"昭和まで威勢のよい競りの声が聞かれたそうです。旧問屋の屋号を示す看板が町並みに残ります。 底本1は「元やっちゃ場南詰」と表記。","src":"1・2"},{"n":null,"name":"河原稲荷神社","rank":"dot","note":"やっちゃ場の鎮守です。狛犬は足立区内で最大のものです","src":"1","x":true,"q":"河原稲荷神社 千住","id":"e69"},{"n":19,"name":"千住宿歴史プチテラス","kana":"せんじゅしゅくれきしぷちてらす","rank":"circle","q":"千住宿歴史プチテラス 東京都足立区千住河原町21-11","tags":["休憩"],"note":"元地漉紙問屋・横山家から寄贈された土蔵をギャラリーとして使っています。","more":"本書の記載（2018年7月31日現在）：9時〜19時、不定休（展示により異なる）、03-3880-5422。12/27は年末なので、事前に電話で確認します。","src":"2"},{"n":20,"name":"源長寺","kana":"げんちょうじ","rank":"circle","q":"源長寺 東京都足立区千住仲町4-1","tags":["千住宿"],"note":"隅田川の北側に掃部堤を築き、新田開発に尽くした石出吉胤が開いた寺です。","more":"石出が開拓した地は「掃部宿」と呼ばれ、後に千住宿に組み込まれました。千住の一里塚は町の中にあったため、一対ではなく片側だけに立てられたそうです（本書の写真説明）。","src":"1・2"},{"n":null,"name":"芭蕉句碑","rank":"x","note":"「鮎の子のしら魚送る別哉」。芭蕉生誕三百六十年を記念して建てられました","src":"1","x":true,"q":"千住 芭蕉句碑 鮎の子","id":"e72"},{"n":null,"name":"西新井大師道標","rank":"x","note":"「旧日光道中」「是より西へ大師道」と刻まれています","src":"1","x":true,"q":"西新井大師道標 千住","id":"e73"},{"n":null,"name":"千住高札場跡","rank":"x","note":"","src":"1","x":true,"q":"千住高札場跡","id":"e74"},{"n":null,"name":"千住の一里塚跡","rank":"circle","note":"江戸日本橋から二里目で、標石があります。底本2の写真説明では、町の中にあったため一対ではなく片側だけに立てられたそうです","src":"1・2","x":true,"q":"千住の一里塚跡","id":"e75"},{"n":null,"name":"問屋場・貫目改所跡","rank":"dot","note":"貫目改所は、問屋場が扱う荷物の重さを検査した所です","src":"1・2","x":true,"q":"千住宿 問屋場 貫目改所跡","id":"e76"},{"n":null,"name":"千住宿本陣跡","rank":"circle","note":"秋葉市郎兵衛が本陣を務めました。敷地は三百六十一坪、建坪は百二十坪でした。標石があります","src":"1","x":true,"q":"千住宿本陣跡","more":"底本1【千住宿】：飯盛旅籠が軒を連ね、「愛想よき千住女郎衆に袖ひかれわらじとくとく泊る旅人」と詠まれました。天保14年(1843年)の日光道中宿村大概帳では、宿内家数2,370軒、うち本陣1・脇本陣1・旅籠55軒、宿内人口9,956人です。","both":"千住の地名の由来は、底本1が二つの説を並べています。荒川で「千手観音」が漁網にかかったという説と、足利義政の愛妾「千寿」の出生地だったという説です。","id":"e77"},{"k":"goal","name":"北千住駅","note":"JR常磐線、東武スカイツリーライン、地下鉄千代田線・日比谷線、つくばエクスプレス","q":"北千住駅"}],"route":[{"name":"日本橋（北詰）","k":"start","b1":"慶長8年(1603年)の架橋。五街道の起点。橋の中央に日本国道路元標","b2":"①日本橋からスタート","xv":"一致"},{"name":"中央通りを北へ","k":"pass","b1":"三越本店の前を進む","b2":"三越本店を左に見て進む","xv":"一致"},{"name":"室町三丁目南","k":"sig","turn":"右折","b1":"江戸方面からは右折する／日光方面からは左折する","b2":"室町三丁目南交差点を右折（地図の表記は「室町三南」）","xv":"一致"},{"name":"大伝馬町（旧日光街道本通り）を東へ","k":"pass","b1":"旧日光街道本通りの標石。宝田恵比寿神社・於竹大日如来井戸跡がこの付近","b2":"小津和紙・江戸屋がこの通り沿い","xv":"一致"},{"name":"昭和通り（国道4号）を越える","k":"cross","b1":"昭和通りを「地下横断歩道」でくぐる","b2":"国道4号がコースを横切るので、左に少し歩いた交差点を渡る","xv":"両説","note":"越え方が本によって違います。地下横断歩道はまっすぐ進めますが、階段の上り下りがあります。交差点で渡る方法は、少し遠回りになります。参加者の足腰と人数で、どちらにするか選ぶ所です。下見で両方とも確かめます"},{"name":"小伝馬町（十思公園）","k":"pass","b1":"江戸伝馬町牢屋敷跡（現十思公園）、大安楽寺","b2":"②十思公園に寄る","xv":"一致"},{"name":"馬喰町・横山町問屋街","k":"pass","b1":"馬喰町（当初は博労町）、横山町問屋街","b2":"記載なし","xv":"底本1のみ"},{"name":"浅草橋南","k":"sig","b1":"🚦あり","b2":"記載なし","xv":"底本1のみ"},{"name":"浅草橋","k":"sig","turn":"左折","b1":"江戸方面からは突当りを左折する／日光方面からは斜め右に入る（付近の注記）","b2":"江戸通り（国道6号）の南側を並行する旧道に戻り、浅草橋を渡る","xv":"一致","note":"底本1の注記がこの交差点を指すのか、手前の横山町側の突き当たりを指すのかは、地図だけでは読み切れません。現地で確かめます"},{"name":"浅草橋（神田川）を渡る","k":"bridge","b1":"寛永13年(1636年)の架橋。浅草見附跡・郡代屋敷跡","b2":"浅草見附跡碑・郡代屋敷跡","xv":"一致"},{"name":"JR総武本線のガード（浅草橋架道橋）をくぐる","k":"pass","b1":"浅草橋架道橋 JR総武本線ガードをくぐる","b2":"記載なし","xv":"底本1のみ"},{"name":"柳橋二丁目","k":"sig","b1":"🚦あり","b2":"記載なし","xv":"底本1のみ"},{"name":"須賀橋交番前","k":"sig","b1":"🚦あり","b2":"記載なし（③第六天榊神社がこの付近）","xv":"底本1のみ"},{"name":"蔵前一丁目","k":"sig","turn":"Y字路を右","b1":"江戸方面からはY字路を右に進む","b2":"地図に「蔵前一」","xv":"一致"},{"name":"厩橋","k":"sig","b1":"🚦あり（榧寺・蔵前神社がこの付近）","b2":"記載なし","xv":"底本1のみ"},{"name":"駒形一丁目","k":"sig","b1":"🚦あり（諏訪神社がこの付近）","b2":"記載なし","xv":"底本1のみ"},{"name":"駒形橋西詰","k":"sig","turn":"Y字路を左","b1":"江戸方面からはY字路を左に進む（付近の注記）","b2":"④駒形堂が見える","xv":"一致"},{"name":"雷門前の突き当たり","k":"turn","turn":"右折","b1":"江戸方面からは突当りを右折する／日光方面からは左折する（浅草文化観光センター付近の注記）","b2":"⑤浅草寺へ。雷門から仲見世通りに入る（寄り道）","xv":"両説","note":"底本1は雷門前を右折して吾妻橋交差点へ向かう旧道を通ります。底本2は雷門から境内に入り、浅草寺・浅草神社・姥ヶ池跡を回ってから言問橋西で街道に戻ります。どちらも本の通りで、旧道をたどる線と寄り道の線として両方を引きます"},{"name":"吾妻橋","k":"sig","turn":"左折してY字路を右","b1":"江戸方面からは左折し、Y字路を右に進む／日光方面からは右折する（付近の注記）","b2":"記載なし","xv":"底本1のみ"},{"name":"浅草駅（東武スカイツリーライン）前","k":"pass","b1":"浅草駅の前を通る","b2":"記載なし","xv":"底本1のみ"},{"name":"東参道","k":"sig","b1":"🚦あり","b2":"記載なし","xv":"底本1のみ"},{"name":"言問橋西","k":"sig","turn":"Y字路を斜め左","b1":"江戸方面からはY字路を斜め左に入る／日光方面からはY字路を斜め右に進む（付近の注記）","b2":"言問橋西（姥ヶ池跡の先）","xv":"一致"},{"name":"浅草七丁目（読み取り要確認）","k":"sig","b1":"🚦あり（待乳山聖天・山谷堀跡がこの付近）","b2":"⑧待乳山聖天・⑨今戸神社・⑩山谷堀公園","xv":"一致","note":"地図の文字が小さく、交差点名は現地で確かめます"},{"name":"東浅草一丁目","k":"sig","b1":"🚦あり","b2":"記載なし","xv":"底本1のみ"},{"name":"浅草交番前","k":"sig","b1":"🚦あり（駿馬塚・春慶院がこの付近）","b2":"地図の表記は「浅草高前」と読めた交差点。同じ交差点の可能性が高い","xv":"一致","note":"底本2の写真で「浅草高前」と読んだのは、底本1の「浅草交番前」と同じ交差点だと考えられます。現地で表示板を確かめます"},{"name":"東浅草二丁目","k":"sig","b1":"🚦あり（東禅寺がこの付近）","b2":"記載なし","xv":"底本1のみ"},{"name":"泪橋","k":"sig","b1":"罪人と身内の者が泪の別れをした","b2":"山谷堀公園から15分ほどで泪橋交差点。JRの線路を越える","xv":"一致"},{"name":"南千住駅前（線路を越える）","k":"cross","b1":"南千住駅前の歩道橋・跨線橋で線路を越える。小塚原刑場跡・回向院","b2":"回向院とJR常磐線の間の小道から、エレベーター付きの跨線橋で北側に渡る","xv":"一致","note":"どちらの本も跨線橋で越えます。エレベーターがあるのは底本2の記載です"},{"name":"コツ通り","k":"pass","b1":"街道筋は刑場にちなみ「コツ（骨）通り」と呼ばれた","b2":"記載なし（⑬浄閑寺・⑭円通寺は寄り道）","xv":"底本1のみ"},{"name":"南千住","k":"sig","turn":"国道に合流","b1":"江戸方面からは国道に合流する／日光方面からはY字路を左に進む（付近の注記）。素盞雄神社","b2":"⑮素盞雄神社を経て","xv":"一致"},{"name":"千住大橋を渡る","k":"bridge","b1":"文禄3年(1594年)、隅田川で最初に架けられた橋","b2":"⑯千住大橋を渡る","xv":"一致"},{"name":"足立市場前","k":"sig","turn":"斜め右","b1":"江戸方面からは斜め右に入る／日光方面からは国道に合流する（付近の注記）","b2":"⑰橋戸稲荷神社を詣でたら、足立市場前のY字路を右に進む","xv":"一致"},{"name":"京成本線のガードをくぐる","k":"pass","b1":"京成本線のガードをくぐる","b2":"記載なし","xv":"底本1のみ"},{"name":"千住河原町（やっちゃ場）","k":"pass","b1":"元やっちゃ場南詰・河原稲荷神社","b2":"⑱やっちゃ場跡・⑲千住宿歴史プチテラス","xv":"一致"},{"name":"千住仲町（商店街）","k":"pass","b1":"源長寺・千住高札場跡・千住の一里塚跡（江戸日本橋より二里目）","b2":"⑳源長寺を過ぎ、商店街の先","xv":"一致"},{"name":"千住宿本陣跡","k":"pass","b1":"本陣は秋葉市郎兵衛。問屋場・貫目改所跡","b2":"記載なし","xv":"底本1のみ"},{"name":"北千住駅","k":"goal","b1":"（底本1はこの先、水戸街道との分岐・千住新橋・川田橋へ続く）","b2":"駅前通りを右折すると北千住駅（コース1のゴール）","xv":"一致"}],"themes":[{"t":"吉田松陰","d":"牢屋敷で処刑され、小塚原の回向院に葬られ、のちに世田谷へ改葬。②と⑫を結ぶと一本の話になります","pts":["十思公園","回向院"]},{"t":"刑場と弔い","d":"伝馬町の牢屋敷から、泪橋を渡って小塚原の刑場へ。江戸の刑罰と供養をたどる線です","pts":["十思公園","大安楽寺","泪橋","小塚原刑場跡","首切り地蔵（延命寺）","回向院"]},{"t":"吉原へ通う道","d":"首尾の松から猪牙舟で山谷堀へ、見返り柳を経て新吉原。遊女を弔う浄閑寺・春慶院まで","pts":["首尾の松跡","山谷堀公園","見返り柳","春慶院","浄閑寺"]},{"t":"振袖火事 明暦3年(1657年)","d":"浅草御門の悲劇と、元吉原から新吉原への移転は同じ大火から始まります","pts":["浅草見附跡","見返り柳"]},{"t":"浅草寺のはじまり","d":"推古天皇36年(628年)、隅田川の網にかかった観音。駒形堂→雷門→浅草寺→浅草神社と順に話せます","pts":["駒形堂","浅草寺雷門（風雷神門）","浅草寺","浅草神社"]},{"t":"源義家の奥州出征","d":"銀杏の枝を刺して勝利を祈り、今戸に八幡を勧請し、愛馬を葬る。三つの伝説が街道沿いに並びます","pts":["銀杏岡八幡神社","今戸神社","駿馬塚"]},{"t":"芭蕉と奥の細道","d":"元禄2年(1689年)、千住から旅立ち。北岸か南岸かの謎は参加者との会話のきっかけになります","pts":["素盞雄神社","千住大橋","奥の細道矢立初めの地碑・芭蕉像","芭蕉句碑"]},{"t":"彰義隊と上野戦争","d":"寛永寺の黒門（円通寺）、隊士の墓（松平西福寺）","pts":["松平西福寺","円通寺"]},{"t":"街道の仕組み","d":"道路元標・一里塚・高札場・問屋場・本陣。宿場の制度を実物で説明できます","pts":["日本国道路元標","高札場跡","大伝馬町・旧日光街道本通り標石","浅草の一里塚（推定地）","千住の一里塚跡","千住高札場跡","問屋場・貫目改所跡","千住宿本陣跡"]},{"t":"江戸の台所と物流","d":"魚河岸・米蔵・青物市場。江戸を支えた物の流れ","pts":["日本橋魚河岸跡","浅草御蔵跡","揖取稲荷神社","やっちゃ場跡","河原稲荷神社"]}],"qa":[{"q":"沖田総司はここ（今戸神社）で亡くなったのですか？","a":"底本1は「沖田総司終焉之地」碑があり、この地で亡くなった（享年二十五）と書いています。底本2は、松本良順がここに仮住まいして看病した「といわれている」と伝聞の書き方です。千駄ヶ谷で没したとする説もあります。「碑はここにあるが、亡くなった場所には説が分かれる」と答えます。","src":"底本1／底本2"},{"q":"「千住」という地名の由来は？","a":"底本1が二つの説を挙げています。荒川で千手観音が漁網にかかったという説と、足利義政の愛妾「千寿」の出生地だったという説です。どちらと決まっているわけではありません。","src":"底本1"},{"q":"日本橋から千住までは何キロですか？","a":"江戸時代の里程では二里八町、約8.8kmです（底本1）。今日の道のりは浅草寺などへの寄り道を含めて約11.6kmです（底本2）。","src":"底本1／底本2"},{"q":"浅草の一里塚はどこにありましたか？","a":"日本橋から一里目です。浅草文化観光センターの辺りにあったともいわれますが、正確な位置は分かっていません（底本1）。","src":"底本1"},{"q":"芭蕉は千住大橋のどちら側に上陸したのですか？","a":"北岸（足立区）か南岸（荒川区）かは謎で、両岸に矢立初めの碑や芭蕉像があります（底本2）。どちらにも碑がある、と紹介します。","src":"底本2"},{"q":"吉田松陰のお墓はどこですか？","a":"安政の大獄で処刑された後、回向院に葬られました。その後、高杉晋作らによって世田谷の松陰神社の地に改葬されています（底本2）。回向院にも墓が残っています（底本1）。","src":"底本1／底本2"},{"q":"浅草寺のご本尊はどのくらいの大きさですか？","a":"大化元年(645年)に絶対秘仏とされたため、真偽は分かりません。江戸時代の俗説では1寸8分（約5cm）といわれました（底本2）。","src":"底本2"},{"q":"浅草文庫の蔵書はどれくらいありましたか？","a":"11万余冊とも13万余冊とも伝わります（底本2）。","src":"底本2"}]},{"id":"c9","no":"9","title":"古河 → 間々田","sub":"宿場・城下町の賑わいを今に伝える","page":"p.91","mode":"car","status":"骨組み（底本待ち）","dist":"","codh":10.4,"line":[[36.18862,139.70402],[36.19636,139.70591],[36.19663,139.70436],[36.20036,139.7053],[36.20128,139.70593],[36.20185,139.70665],[36.20868,139.70957],[36.21065,139.71071],[36.21364,139.7115],[36.21905,139.71339],[36.2238,139.71342],[36.22529,139.71381],[36.23016,139.7177],[36.23163,139.71955],[36.2332,139.72195],[36.2384,139.73067],[36.23946,139.73168],[36.24082,139.73341],[36.24209,139.73452],[36.24329,139.73612],[36.2455,139.73821],[36.24866,139.74189],[36.25696,139.75421],[36.25949,139.75892],[36.26024,139.75999],[36.26902,139.76778],[36.27301,139.77079]],"stops":[{"k":"post","id":"post-R005-010","name":"古河宿","lat":36.194893,"lng":139.70547,"note":"『江戸宿場データセット』の宿場の位置です。底本の該当ページで、本陣跡などの具体的な地点に置き換えます。","src":"CODH"},{"k":"todo","name":"底本1・2の該当ページ待ち","note":"底本2 コース9（p.91〜）と、底本1の同じ区間のページ写真をいただければ、地点・🚦交差点・道順を入れます。"},{"k":"post","id":"post-R005-012","name":"間々田宿","lat":36.268143,"lng":139.766938,"note":"『江戸宿場データセット』の宿場の位置です。底本の該当ページで、本陣跡などの具体的な地点に置き換えます。","src":"CODH"}]},{"id":"c10","no":"10","title":"間々田 → 小山","sub":"龍神信仰が残る宿場は日光街道の中間点","page":"p.101","mode":"car","status":"骨組み（底本待ち）","dist":"","codh":6.3,"line":[[36.26024,139.75999],[36.26902,139.76778],[36.27301,139.77079],[36.27453,139.77239],[36.27956,139.77522],[36.28443,139.77928],[36.2856,139.78066],[36.28716,139.78319],[36.28807,139.7843],[36.2969,139.79243],[36.29915,139.79497],[36.30293,139.79794],[36.30582,139.79974],[36.31631,139.80521],[36.31956,139.80548]],"stops":[{"k":"post","id":"post-R005-012","name":"間々田宿","lat":36.268143,"lng":139.766938,"note":"『江戸宿場データセット』の宿場の位置です。底本の該当ページで、本陣跡などの具体的な地点に置き換えます。","src":"CODH"},{"k":"todo","name":"底本1・2の該当ページ待ち","note":"底本2 コース10（p.101〜）と、底本1の同じ区間のページ写真をいただければ、地点・🚦交差点・道順を入れます。"},{"k":"post","id":"post-R005-013","name":"小山宿","lat":36.312343,"lng":139.8028,"note":"『江戸宿場データセット』の宿場の位置です。底本の該当ページで、本陣跡などの具体的な地点に置き換えます。","src":"CODH"}]},{"id":"c11","no":"11","title":"小山 → 小金井","sub":"400年続いた名門小山氏の拠点を歩く","page":"p.111","mode":"car","status":"骨組み（底本待ち）","dist":"","codh":8.1,"line":[[36.30582,139.79974],[36.31631,139.80521],[36.31956,139.80548],[36.32212,139.80674],[36.33196,139.81382],[36.33366,139.81551],[36.33702,139.81803],[36.34523,139.82487],[36.34947,139.82737],[36.3514,139.82847],[36.35477,139.82916],[36.35735,139.83031],[36.36147,139.83186],[36.36288,139.83265],[36.36299,139.83245],[36.36601,139.83343],[36.37027,139.83551],[36.37325,139.83758],[36.37724,139.84076],[36.37711,139.84112],[36.38154,139.8434],[36.38779,139.84778]],"stops":[{"k":"post","id":"post-R005-013","name":"小山宿","lat":36.312343,"lng":139.8028,"note":"『江戸宿場データセット』の宿場の位置です。底本の該当ページで、本陣跡などの具体的な地点に置き換えます。","src":"CODH"},{"k":"todo","name":"底本1・2の該当ページ待ち","note":"底本2 コース11（p.111〜）と、底本1の同じ区間のページ写真をいただければ、地点・🚦交差点・道順を入れます。"},{"k":"post","id":"post-R005-015","name":"小金井宿","lat":36.383055,"lng":139.844384,"note":"『江戸宿場データセット』の宿場の位置です。底本の該当ページで、本陣跡などの具体的な地点に置き換えます。","src":"CODH"}]},{"id":"c12","no":"12","title":"小金井 → 石橋","sub":"国の史跡・小金井一里塚を見上げる","page":"p.119","mode":"car","status":"骨組み（底本待ち）","dist":"","codh":6.5,"line":[[36.37711,139.84112],[36.38154,139.8434],[36.38779,139.84778],[36.3889,139.84875],[36.39214,139.85081],[36.3924,139.8505],[36.40062,139.85464],[36.4061,139.85709],[36.41053,139.8588],[36.41036,139.85982],[36.41508,139.86131],[36.4216,139.86244],[36.42402,139.86251],[36.42746,139.8635],[36.43253,139.86388],[36.43648,139.86373],[36.44803,139.86499]],"stops":[{"k":"post","id":"post-R005-015","name":"小金井宿","lat":36.383055,"lng":139.844384,"note":"『江戸宿場データセット』の宿場の位置です。底本の該当ページで、本陣跡などの具体的な地点に置き換えます。","src":"CODH"},{"k":"todo","name":"底本1・2の該当ページ待ち","note":"底本2 コース12（p.119〜）と、底本1の同じ区間のページ写真をいただければ、地点・🚦交差点・道順を入れます。"},{"k":"post","id":"post-R005-016","name":"石橋宿","lat":36.436389,"lng":139.863683,"note":"『江戸宿場データセット』の宿場の位置です。底本の該当ページで、本陣跡などの具体的な地点に置き換えます。","src":"CODH"}]},{"id":"c13","no":"13","title":"石橋 → 雀宮","sub":"日光街道を少し離れて寄り道を楽しむ","page":"p.125","mode":"car","status":"骨組み（底本待ち）","dist":"","codh":6.4,"line":[[36.43253,139.86388],[36.43648,139.86373],[36.44803,139.86499],[36.45139,139.86629],[36.45622,139.86789],[36.458,139.86814],[36.46052,139.86897],[36.47068,139.87058],[36.47726,139.87157],[36.48907,139.8723],[36.49148,139.87215],[36.49329,139.87232],[36.49786,139.8734]],"stops":[{"k":"post","id":"post-R005-016","name":"石橋宿","lat":36.436389,"lng":139.863683,"note":"『江戸宿場データセット』の宿場の位置です。底本の該当ページで、本陣跡などの具体的な地点に置き換えます。","src":"CODH"},{"k":"todo","name":"底本1・2の該当ページ待ち","note":"底本2 コース13（p.125〜）と、底本1の同じ区間のページ写真をいただければ、地点・🚦交差点・道順を入れます。"},{"k":"post","id":"post-R005-017","name":"雀宮宿","lat":36.493825,"lng":139.872331,"note":"『江戸宿場データセット』の宿場の位置です。底本の該当ページで、本陣跡などの具体的な地点に置き換えます。","src":"CODH"}]},{"id":"c14","no":"14","title":"雀宮 → 宇都宮","sub":"日光社参の将軍も泊まった名城の城下町へ","page":"p.131","mode":"car","status":"骨組み（底本待ち）","dist":"","codh":8.0,"line":[[36.49148,139.87215],[36.49329,139.87232],[36.49786,139.8734],[36.49941,139.87413],[36.50177,139.87464],[36.52041,139.87817],[36.52324,139.87955],[36.52879,139.88124],[36.5437,139.88045],[36.54889,139.87612],[36.54943,139.87588],[36.55633,139.87509],[36.5566,139.87486],[36.56202,139.8757],[36.56195,139.87709],[36.56494,139.87721]],"stops":[{"k":"post","id":"post-R005-017","name":"雀宮宿","lat":36.493825,"lng":139.872331,"note":"『江戸宿場データセット』の宿場の位置です。底本の該当ページで、本陣跡などの具体的な地点に置き換えます。","src":"CODH"},{"k":"todo","name":"底本1・2の該当ページ待ち","note":"底本2 コース14（p.131〜）と、底本1の同じ区間のページ写真をいただければ、地点・🚦交差点・道順を入れます。"},{"k":"post","id":"post-R005-018","name":"宇都宮宿","lat":36.561757,"lng":139.877222,"note":"『江戸宿場データセット』の宿場の位置です。底本の該当ページで、本陣跡などの具体的な地点に置き換えます。","src":"CODH"}]},{"id":"c15","no":"15","title":"宇都宮 → 徳次郎","sub":"日光桜並木が登場。春は花見の街道歩きに","page":"p.141","mode":"car","status":"骨組み（底本待ち）・3日案の1日目","dist":"","codh":10.1,"line":[[36.56202,139.8757],[36.56195,139.87709],[36.56494,139.87721],[36.56656,139.87593],[36.56802,139.87441],[36.56981,139.87343],[36.5714,139.87261],[36.57636,139.871],[36.57749,139.87045],[36.58378,139.86727],[36.58965,139.86369],[36.59123,139.86288],[36.59592,139.86077],[36.60648,139.85684],[36.60974,139.85642],[36.61065,139.85608],[36.61128,139.85581],[36.61222,139.85469],[36.61315,139.85416],[36.61629,139.8536],[36.61916,139.85357],[36.62598,139.85226],[36.63537,139.8499],[36.64517,139.84658],[36.6482,139.84589],[36.65299,139.84185]],"stops":[{"k":"post","id":"post-R005-018","name":"宇都宮宿","lat":36.561757,"lng":139.877222,"note":"『江戸宿場データセット』の宿場の位置です。底本の該当ページで、本陣跡などの具体的な地点に置き換えます。","src":"CODH"},{"k":"todo","name":"底本1・2の該当ページ待ち","note":"底本2 コース15（p.141〜）と、底本1の同じ区間のページ写真をいただければ、地点・🚦交差点・道順を入れます。"},{"k":"post","id":"post-R005-019","name":"徳次郎宿","lat":36.647988,"lng":139.846051,"note":"『江戸宿場データセット』の宿場の位置です。底本の該当ページで、本陣跡などの具体的な地点に置き換えます。","src":"CODH"}]},{"id":"c16","no":"16","title":"徳次郎 → 大沢","sub":"日光神領の境石を越えて、ついに日光市へ","page":"p.147","mode":"car","status":"骨組み（底本待ち）・3日案の2日目","dist":"","codh":9.8,"line":[[36.64517,139.84658],[36.6482,139.84589],[36.65299,139.84185],[36.65625,139.84079],[36.65871,139.83937],[36.6624,139.83657],[36.6636,139.83526],[36.66503,139.83427],[36.6658,139.8335],[36.66689,139.83071],[36.66741,139.82839],[36.6677,139.82602],[36.6677,139.82141],[36.6686,139.81675],[36.67071,139.812],[36.67808,139.7981],[36.68029,139.79353],[36.68331,139.78894],[36.68382,139.78774],[36.68525,139.77954],[36.68621,139.77575],[36.69064,139.76566],[36.69287,139.76141],[36.69329,139.76042],[36.69379,139.75799],[36.69682,139.75563]],"stops":[{"k":"post","id":"post-R005-019","name":"徳次郎宿","lat":36.647988,"lng":139.846051,"note":"『江戸宿場データセット』の宿場の位置です。底本の該当ページで、本陣跡などの具体的な地点に置き換えます。","src":"CODH"},{"k":"todo","name":"底本1・2の該当ページ待ち","note":"底本2 コース16（p.147〜）と、底本1の同じ区間のページ写真をいただければ、地点・🚦交差点・道順を入れます。"},{"k":"post","id":"post-R005-020","name":"大沢宿","lat":36.69442,"lng":139.7576,"note":"『江戸宿場データセット』の宿場の位置です。底本の該当ページで、本陣跡などの具体的な地点に置き換えます。","src":"CODH"}]},{"id":"c17","no":"17","title":"大沢 → 今市","sub":"日光街道のシンボル・杉並木を歩く","page":"p.155","mode":"car","status":"骨組み（底本待ち）・3日案の3日目（前半）","dist":"","codh":8.1,"line":[[36.69329,139.76042],[36.69379,139.75799],[36.69682,139.75563],[36.6992,139.75345],[36.69983,139.75308],[36.69983,139.75275],[36.70105,139.75202],[36.70569,139.74708],[36.70601,139.74739],[36.70733,139.74606],[36.71002,139.74287],[36.71098,139.74116],[36.71251,139.73573],[36.71382,139.72683],[36.71628,139.71974],[36.71769,139.71497],[36.71831,139.71214],[36.71966,139.71013],[36.72108,139.70685],[36.72136,139.70398],[36.7211,139.7008],[36.72116,139.6998],[36.72267,139.69172],[36.72323,139.68978],[36.72648,139.68227],[36.72761,139.68047]],"stops":[{"k":"post","id":"post-R005-020","name":"大沢宿","lat":36.69442,"lng":139.7576,"note":"『江戸宿場データセット』の宿場の位置です。底本の該当ページで、本陣跡などの具体的な地点に置き換えます。","src":"CODH"},{"k":"todo","name":"底本1・2の該当ページ待ち","note":"底本2 コース17（p.155〜）と、底本1の同じ区間のページ写真をいただければ、地点・🚦交差点・道順を入れます。"},{"k":"post","id":"post-R005-021","name":"今市宿","lat":36.725969,"lng":139.683786,"note":"『江戸宿場データセット』の宿場の位置です。底本の該当ページで、本陣跡などの具体的な地点に置き換えます。","src":"CODH"}]},{"id":"c18","no":"18","title":"今市 → 鉢石","sub":"坂道の宿場を抜けて、日光東照宮へ","page":"p.161","mode":"car","status":"骨組み（底本待ち）・3日案の3日目（後半）","dist":"","codh":7.3,"line":[[36.72323,139.68978],[36.72648,139.68227],[36.72761,139.68047],[36.72768,139.67942],[36.72807,139.67858],[36.72868,139.67623],[36.729,139.67421],[36.72881,139.6725],[36.72926,139.67054],[36.73087,139.66685],[36.73291,139.66098],[36.73301,139.66007],[36.73489,139.65366],[36.73512,139.65258],[36.73488,139.65095],[36.73528,139.64916],[36.73559,139.64601],[36.73553,139.64525],[36.73576,139.64443],[36.73638,139.64294],[36.7373,139.64142],[36.73895,139.63736],[36.74063,139.6346],[36.74164,139.63166],[36.74303,139.62857],[36.74423,139.62764],[36.75122,139.6081],[36.75225,139.60685]],"stops":[{"k":"post","id":"post-R005-021","name":"今市宿","lat":36.725969,"lng":139.683786,"note":"『江戸宿場データセット』の宿場の位置です。底本の該当ページで、本陣跡などの具体的な地点に置き換えます。","src":"CODH"},{"k":"todo","name":"底本1・2の該当ページ待ち","note":"底本2 コース18（p.161〜）と、底本1の同じ区間のページ写真をいただければ、地点・🚦交差点・道順を入れます。"},{"k":"post","id":"post-R005-022","name":"鉢石宿","lat":36.751272,"lng":139.607117,"note":"『江戸宿場データセット』の宿場の位置です。底本の該当ページで、本陣跡などの具体的な地点に置き換えます。","src":"CODH"}]},{"id":"c19","no":"山内","title":"日光山内","sub":"日光街道の長い旅路の果てに待つ世界遺産の霊地","page":"p.171","mode":"car","status":"骨組み（底本待ち）","dist":"","codh":0.4,"line":[[36.74423,139.62764],[36.75122,139.6081],[36.75225,139.60685],[36.7534,139.6048]],"stops":[{"k":"post","id":"post-R005-022","name":"鉢石宿","lat":36.751272,"lng":139.607117,"note":"『江戸宿場データセット』の宿場の位置です。底本の該当ページで、本陣跡などの具体的な地点に置き換えます。","src":"CODH"},{"k":"todo","name":"底本1・2の該当ページ待ち","note":"底本2 日光山内（p.171〜）：日光東照宮・日光山輪王寺／大猷院・日光二荒山神社。"},{"k":"post","id":"post-R005-023","name":"日光（山内）","lat":36.753742,"lng":139.604214,"note":"『江戸宿場データセット』の宿場の位置です。底本の該当ページで、本陣跡などの具体的な地点に置き換えます。","src":"CODH"}]}]};
+const C = DATA.courses;
+const KEY = 'nikko-shitamicho-v1';
+let st = {};
+try { st = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { st = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { alert('保存できませんでした（容量不足の可能性）'); } };
+let cur = C[0], view = 'pts', filter = 'all', focusSet = null;
+try { const c = localStorage.getItem(KEY + '-cur'); if (c && C.find(x => x.id === c)) cur = C.find(x => x.id === c); } catch (e) {}
+
+const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const NUM = ['', '①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩','⑪','⑫','⑬','⑭','⑮','⑯','⑰','⑱','⑲','⑳'];
+const RANKS = [['star','★解説'],['circle','◯紹介'],['dot','・触れる'],['x','×割愛']];
+const RCH = { star: '★', circle: '◯', dot: '・', x: '×' };
+const ICON = { sig: '🚦', info: '📌', wc: '🚻', meal: '🍴', start: '🚉', goal: '🏁', todo: '📷' };
+const isPt = s => (!!s.rank && !s.k) || s.k === 'post';
+const sid = s => s.n ? 'p' + s.n : (s.id || 'x' + cur.stops.indexOf(s));
+const cs = () => (st[cur.id] = st[cur.id] || { pts: {}, track: null });
+const gp = s => { const c = cs(); return (c.pts[sid(s)] = c.pts[sid(s)] || {}); };
+const rankOf = s => gp(s).rank || s.rank || 'circle';
+const srcCls = s => s.src === '1・2' ? 's12' : s.src === '1' ? 's1' : s.src === 'CODH' ? 'sC' : 's2';
+const srcTxt = s => s.src === 'CODH' ? 'CODH' : '底本' + (s.src || '2');
+const posOf = s => { const g = gp(s); return g.lat ? [g.lat, g.lng] : (s.lat ? [s.lat, s.lng] : null); };
+const gm = 'https://www.google.com/maps/';
+const navUrl = (s, mode) => { const p = posOf(s); const dest = p ? p.join(',') : (s.q || s.name); return gm + 'dir/?api=1&travelmode=' + mode + '&destination=' + encodeURIComponent(dest); };
+const dist = (a, b) => { const la = (a[0] + b[0]) / 2 * Math.PI / 180; return Math.hypot((a[1] - b[1]) * 111320 * Math.cos(la), (a[0] - b[0]) * 110574); };
+
+/* ---------- courses ---------- */
+function drawCourses(){
+  document.getElementById('courses').innerHTML = C.map(c => '<button type="button" data-c="' + c.id + '" aria-pressed="' + (c === cur) + '" class="' + (c.status.startsWith('骨組み') ? 'todo' : '') + '">' + (c.no === '山内' ? '' : 'コース') + esc(c.no) + '<small>' + esc(c.title) + '</small></button>').join('');
+}
+document.getElementById('courses').addEventListener('click', e => {
+  const b = e.target.closest('[data-c]'); if (!b) return;
+  cur = C.find(c => c.id === b.dataset.c); focusSet = null;
+  try { localStorage.setItem(KEY + '-cur', cur.id); } catch (e) {}
+  drawAll();
+});
+function drawHead(){
+  const t = cs().track;
+  document.getElementById('chead').innerHTML = '<h2>' + (cur.no === '山内' ? '' : 'コース' + esc(cur.no) + '　') + esc(cur.title) + '</h2><div class="sub">' + esc(cur.sub) + '（底本2 ' + esc(cur.page) + '）</div>'
+    + '<div class="meta"><span class="pill ' + (cur.status.startsWith('骨組み') ? 'wait' : 'ok') + '">' + esc(cur.status) + '</span>'
+    + '<span class="pill">' + (cur.mode === 'walk' ? '🚶 徒歩で下見' : '🚗 車で下見') + '</span>'
+    + (cur.dist ? '<span class="pill">' + esc(cur.dist) + '</span>' : '')
+    + '<span class="pill">CODH概略線 約' + cur.codh + 'km</span>'
+    + '<span class="pill ' + (cur.red ? 'ok' : 'wait') + '">' + (cur.red ? '赤線あり' : '赤線は準備中（今は点線のみ）') + '</span>'
+    + (t && t.pts.length ? '<span class="pill">下見ログ 約' + (trackLen(t.pts) / 1000).toFixed(1) + 'km</span>' : '') + '</div>';
+}
+
+/* ---------- map ---------- */
+const HAS_MAP = typeof window.L !== 'undefined';
+let map, codhL, codhW, trkL, trkW, redL, redW, pinL, sigL;
+if (HAS_MAP) {
+  map = L.map('map');
+  const std = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>' });
+  const pho = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg', { maxZoom: 18, attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>' });
+  std.addTo(map);
+  L.control.layers({ '標準地図': std, '空中写真': pho }, null, { position: 'topright' }).addTo(map);
+  pinL = L.layerGroup().addTo(map);
+  sigL = L.layerGroup().addTo(map);
+  map.attributionControl.addAttribution('交差点名 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>');
+  const zc = () => { const z = map.getZoom(), el = document.getElementById('map'); el.classList.toggle('zlo', z < 15); el.classList.toggle('zmid', z >= 15 && z < 17); };
+  map.on('zoomend', zc); map.whenReady(zc);
+} else {
+  document.getElementById('map').innerHTML = '<p style="padding:24px;font-weight:700">地図を読み込めませんでした（電波状況を確認）。地点の一覧・ナビ・記録は使えます。</p>';
+}
+function drawMap(fit){
+  if (!HAS_MAP) return;
+  [codhL, codhW, trkL, trkW, redL, redW].forEach(l => l && map.removeLayer(l));
+  redL = redW = trkL = trkW = null;
+  codhL = L.polyline(cur.line, { color: '#d00', weight: 3, opacity: .55, dashArray: '6 8' }).addTo(map);
+  const t = cs().track;
+  if (t && t.pts.length > 1) {
+    trkL = L.polyline(splitTrack(t.pts), { color: '#7a7a7a', weight: 4, opacity: .8 }).addTo(map);
+  }
+  if (cur.red && cur.red.length) {
+    /* 正解線：底本1・2の赤線を道路中心線に沿わせて作ったもの（cur.red = [[lat,lng],...] の配列の配列） */
+    redW = L.polyline(cur.red, { color: '#fff', weight: 10, opacity: .95 }).addTo(map);
+    redL = L.polyline(cur.red, { color: '#d00', weight: 5 }).addTo(map);
+  }
+  drawPins();
+  if (fit) map.fitBounds((redL || codhL).getBounds(), { padding: [18, 18] });
+  loadSignals(false);
+}
+
+/* ---------- 交差点名（OpenStreetMapの信号・交差点の名前を、地理院地図に表示板風に重ねる） ---------- */
+/* 日本のOSMでは、交差点名は highway=traffic_signals か junction=yes のノードに name として入っている */
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+let SIG = { list: [], at: '', err: '' }, sigAll = false;
+const KANJI = { '0': '〇', '1': '一', '2': '二', '3': '三', '4': '四', '5': '五', '6': '六', '7': '七', '8': '八', '9': '九' };
+const normName = s => String(s || '').replace(/[（(].*?[）)]/g, '').replace(/交差点$/, '').replace(/\s/g, '').replace(/ヶ/g, 'ケ').replace(/[０-９]/g, d => String.fromCharCode(d.charCodeAt(0) - 0xFEE0)).replace(/[0-9]/g, d => KANJI[d]);
+function segDist(p, a, b){ /* 点pと線分abの距離(m) */
+  const la = p[0] * Math.PI / 180, kx = 111320 * Math.cos(la), ky = 110574;
+  const ax = (a[1] - p[1]) * kx, ay = (a[0] - p[0]) * ky, bx = (b[1] - p[1]) * kx, by = (b[0] - p[0]) * ky;
+  const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy; let tt = L2 ? -(ax * dx + ay * dy) / L2 : 0; tt = Math.max(0, Math.min(1, tt));
+  return Math.hypot(ax + tt * dx, ay + tt * dy);
+}
+const lineOf = () => (cur.red && cur.red.length ? cur.red.flat() : cur.line);
+function nearRoute(p){ const l = lineOf(); let m = 1e9; for (let i = 1; i < l.length; i++) m = Math.min(m, segDist(p, l[i - 1], l[i])); return m; }
+function bookSigNames(){ return new Set((cur.route || []).filter(r => r.k === 'sig').map(r => normName(r.name)).concat(cur.stops.filter(s => s.k === 'sig').map(s => normName(s.name)))); }
+async function loadSignals(force){
+  if (!HAS_MAP) return;
+  const ck = KEY + '-sig-' + cur.id;
+  if (!force) { try { const c = JSON.parse(localStorage.getItem(ck) || 'null'); if (c && c.list) { SIG = c; drawSignals(); return; } } catch (e) {} }
+  const ll = cur.line, lat = ll.map(p => p[0]), lng = ll.map(p => p[1]), pad = 0.004;
+  const bb = [Math.min(...lat) - pad, Math.min(...lng) - pad, Math.max(...lat) + pad, Math.max(...lng) + pad].map(v => v.toFixed(5)).join(',');
+  const q = '[out:json][timeout:40];(node["highway"="traffic_signals"]["name"](' + bb + ');node["junction"="yes"]["name"](' + bb + '););out body;';
+  const course = cur.id;
+  document.getElementById('sigStat').textContent = '交差点名：OpenStreetMapから取得中…';
+  let js = null, err = '';
+  for (const ep of OVERPASS) {
+    try { const r = await fetch(ep, { method: 'POST', body: new URLSearchParams({ data: q }) }); if (!r.ok) throw new Error('HTTP ' + r.status); js = await r.json(); break; } catch (e) { err = String(e.message || e); }
+  }
+  if (cur.id !== course) return;
+  if (!js) {
+    let old = null; try { old = JSON.parse(localStorage.getItem(ck) || 'null'); } catch (e) {}
+    SIG = old && old.list ? Object.assign(old, { stale: true }) : { list: [], at: '', err }; drawSignals(); return;
+  }
+  /* 同じ名前の信号ノードが交差点の四隅などに複数あるので、80m以内のものはまとめる */
+  const groups = [];
+  js.elements.forEach(e => {
+    const nm = e.tags.name, g = groups.find(g => g.name === nm && dist([g.lat, g.lng], [e.lat, e.lon]) < 80);
+    if (g) { g.n++; g.lat += (e.lat - g.lat) / g.n; g.lng += (e.lon - g.lng) / g.n; if (!g.en && e.tags['name:en']) g.en = e.tags['name:en']; }
+    else groups.push({ name: nm, en: e.tags['name:en'] || '', lat: e.lat, lng: e.lon, n: 1 });
+  });
+  SIG = { list: groups.map(g => ({ name: g.name, en: g.en, lat: +g.lat.toFixed(6), lng: +g.lng.toFixed(6) })), at: new Date().toLocaleDateString('ja-JP'), err: '' };
+  try { localStorage.setItem(ck, JSON.stringify(SIG)); } catch (e) {}
+  drawSignals();
+}
+function drawSignals(){
+  if (!HAS_MAP) return;
+  sigL.clearLayers();
+  const book = bookSigNames();
+  let shown = 0, nb = 0;
+  SIG.list.forEach(s => {
+    s.d = nearRoute([s.lat, s.lng]); s.book = book.has(normName(s.name));
+    if (s.book) nb++;
+    if (!sigAll && !s.book && s.d > 250) return;
+    shown++;
+    const html = '<i></i><div>' + esc(s.name) + (s.en ? '<small>' + esc(s.en) + '</small>' : '') + '</div>';
+    L.marker([s.lat, s.lng], { icon: L.divIcon({ className: 'xsign' + (s.book ? ' book' : ''), html, iconSize: [0, 0] }), keyboard: false, zIndexOffset: s.book ? 600 : 300 })
+      .on('click', () => map.setView([s.lat, s.lng], Math.max(map.getZoom(), 17))).addTo(sigL);
+  });
+  const el = document.getElementById('sigStat');
+  if (SIG.err) el.textContent = '交差点名：取得できませんでした（電波状況を確認して🔄）';
+  else if (SIG.stale) el.textContent = '交差点名：再取得できなかったため、' + SIG.at + '取得分を表示中';
+  else if (!SIG.list.length) el.textContent = SIG.at ? '交差点名：この範囲にはOSMの登録がありません' : '交差点名：読み込み前';
+  else el.textContent = '交差点名：' + shown + 'か所を表示（OSM ' + SIG.at + '取得）／底本の🚦と一致 ' + nb + 'か所';
+  if (view === 'rt' || view === 'xv') drawView();
+}
+function osmFind(name){ const n = normName(name); return SIG.list.find(s => normName(s.name) === n); }
+document.getElementById('sigAll').addEventListener('click', e => { sigAll = !sigAll; e.currentTarget.setAttribute('aria-pressed', sigAll); drawSignals(); });
+document.getElementById('sigReload').addEventListener('click', () => loadSignals(true));
+function drawPins(){
+  if (!HAS_MAP) return;
+  pinL.clearLayers();
+  cur.stops.forEach(s => {
+    const p = posOf(s); if (!p) return;
+    const pt = isPt(s), r = pt ? rankOf(s) : null;
+    if (focusSet && !focusSet.has(s.name)) return;
+    const col = s.k === 'post' ? '#17325c' : pt ? ({ star: '#c4161c', circle: '#0b6b3a', dot: '#555', x: '#aaa' }[r]) : '#7a6a50';
+    const lab = s.k === 'post' ? s.name : (s.n ? NUM[s.n] : (pt ? '◇' : (ICON[s.k] || ''))) + ' ' + s.name;
+    L.circleMarker(p, { radius: s.k === 'post' ? 10 : 8, color: '#fff', weight: 3, fillColor: col, fillOpacity: 1 })
+      .bindTooltip(lab, { permanent: s.k === 'post' || r === 'star', direction: 'right', offset: [8, 0] })
+      .on('click', () => jump(sid(s))).addTo(pinL);
+  });
+}
+
+/* ---------- track ---------- */
+/* 途切れ（300m以上の跳び）は線を結ばない：記録の中断や別ファイルの継ぎ目を直線で結ばないため */
+const GAP = 300;
+const splitTrack = pts => { const out = [[]]; pts.forEach((p, i) => { if (i && dist(pts[i - 1], p) > GAP) out.push([]); out[out.length - 1].push([p[0], p[1]]); }); return out.filter(s => s.length > 1); };
+const trackLen = pts => pts.reduce((a, p, i) => { const d = i ? dist(pts[i - 1], p) : 0; return a + (d > GAP ? 0 : d); }, 0);
+function trkStat(){
+  const t = cs().track, el = document.getElementById('trkStat');
+  el.textContent = t && t.pts.length ? '下見ログ：' + t.pts.length + '点・約' + (trackLen(t.pts) / 1000).toFixed(2) + 'km（' + (t.src || '') + '）。灰色の線で表示中。' : '下見ログはまだありません。GPSは記録アプリ（バックグラウンドで常時記録）に任せ、あとでGPXファイルを読み込んで見返します。';
+}
+document.getElementById('fileIn').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    let pts = [];
+    try {
+      const txt = r.result;
+      if (/<gpx/i.test(txt)) {
+        const x = new DOMParser().parseFromString(txt, 'application/xml');
+        x.querySelectorAll('trkpt,rtept').forEach(n => pts.push([+n.getAttribute('lat'), +n.getAttribute('lon'), 0]));
+      } else {
+        const g = JSON.parse(txt);
+        const walk = o => { if (!o) return; if (o.type === 'FeatureCollection') o.features.forEach(walk); else if (o.type === 'Feature') walk(o.geometry); else if (o.type === 'LineString') o.coordinates.forEach(c => pts.push([c[1], c[0], 0])); else if (o.type === 'MultiLineString') o.coordinates.forEach(l => l.forEach(c => pts.push([c[1], c[0], 0]))); };
+        walk(g);
+      }
+    } catch (err) { pts = []; }
+    if (pts.length < 2) { alert('道筋（線）が見つかりませんでした'); return; }
+    if (cs().track && cs().track.pts.length && !confirm('今の下見ログを、読み込んだファイルで置き換えますか？')) return;
+    cs().track = { pts, src: f.name }; save(); trkStat(); drawAll(true);
+  };
+  r.readAsText(f); e.target.value = '';
+});
+document.getElementById('dlBtn').addEventListener('click', () => {
+  const t = null;
+  const pts = cur.stops.filter(s => gp(s).lat).map(s => ({ type: 'Feature', properties: { name: s.name, kind: s.k || 'point', rank: isPt(s) ? rankOf(s) : null, memo: gp(s).memo || '' }, geometry: { type: 'Point', coordinates: [gp(s).lng, gp(s).lat] } }));
+  if (!(t && t.pts.length) && !pts.length) { alert('位置を登録した地点がまだありません'); return; }
+  const fc = { type: 'FeatureCollection', features: (t && t.pts.length ? [{ type: 'Feature', properties: { name: cur.title + ' 道筋', source: t.src }, geometry: { type: 'MultiLineString', coordinates: splitTrack(t.pts).map(s => s.map(p => [p[1], p[0]])) } }] : []).concat(pts) };
+  const blob = new Blob([JSON.stringify(fc)], { type: 'application/geo+json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = '日光街道_下見_コース' + cur.no + '.geojson'; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+});
+document.getElementById('clrBtn').addEventListener('click', () => {
+  if (!cs().track) return;
+  if (confirm('このコースの下見ログを消しますか？（地点の判定・位置・メモは残ります）')) { cs().track = null; save(); drawAll(true); }
+});
+
+/* ---------- views ---------- */
+document.querySelector('.views').addEventListener('click', e => {
+  const b = e.target.closest('[data-v]'); if (!b) return;
+  view = b.dataset.v; drawView();
+});
+document.getElementById('filter').addEventListener('click', e => {
+  const b = e.target.closest('[data-f]'); if (!b) return;
+  filter = b.dataset.f; focusSet = null; drawView(); drawPins();
+});
+const V = document.getElementById('view');
+function drawView(){
+  document.querySelectorAll('.views [data-v]').forEach(b => b.setAttribute('aria-selected', b.dataset.v === view));
+  document.querySelectorAll('#filter [data-f]').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === filter));
+  document.getElementById('ptsBar').classList.toggle('hide', view !== 'pts');
+  ({ pts: viewPts, rt: viewRt, xv: viewXv, yr: viewYr, th: viewTh, qa: viewQa })[view]();
+}
+function cardHtml(s){
+  const g = gp(s), key = sid(s);
+  if (!isPt(s)) {
+    const link = s.q || s.lat ? ' <a href="' + navUrl(s, cur.mode === 'walk' ? 'walking' : 'driving') + '" target="_blank" rel="noopener">' + (cur.mode === 'walk' ? '歩いて行く' : 'ナビ') + '</a>' : '';
+    const lb = s.k === 'todo' ? '' : ' <button type="button" class="lb" data-loc="' + key + '">📍登録</button>' + (g.lat ? ' <b style="display:inline;font-size:.8rem">登録済</b>' : '');
+    return '<div class="mini ' + s.k + '" data-id="' + key + '"><span class="ic">' + (ICON[s.k] || '') + '</span><div style="flex:1"><b>' + esc(s.name) + '</b>' + esc(s.note) + link + lb + '</div></div>';
+  }
+  const r = rankOf(s), post = s.k === 'post';
+  const noHtml = post ? '<div class="no post">宿</div>' : '<div class="no' + (s.n ? '' : ' ex') + '">' + (s.n || '◇') + '</div>';
+  const primary = cur.mode === 'walk'
+    ? '<a class="primary" href="' + navUrl(s, 'walking') + '" target="_blank" rel="noopener">🚶 ここへ歩いて行く</a>'
+    : '<a class="primary" href="' + navUrl(s, 'driving') + '" target="_blank" rel="noopener">🚗 ここへナビ</a>';
+  const p = posOf(s);
+  const extra = p ? '<a href="https://maps.gsi.go.jp/#17/' + p[0] + '/' + p[1] + '/" target="_blank" rel="noopener">🗺 地理院地図</a><a href="' + gm + '@?api=1&map_action=pano&viewpoint=' + p.join(',') + '" target="_blank" rel="noopener">👁 景色を見る</a>' : '';
+  return '<section class="card r-' + r + (focusSet && focusSet.has(s.name) ? ' hl' : '') + '" data-id="' + key + '">'
+    + '<div class="head">' + noHtml + '<div class="ttl"><h3>' + esc(s.name) + '</h3>' + (s.kana ? '<div class="kana">' + esc(s.kana) + '</div>' : '')
+    + '<span class="src ' + srcCls(s) + '">' + srcTxt(s) + '</span>' + (s.tags || []).map(t => '<span class="tag">' + esc(t) + '</span>').join('') + '</div></div>'
+    + (s.note ? '<p class="note">' + esc(s.note) + '</p>' : '')
+    + (s.both ? '<div class="both"><b>⚖ 両説あり</b>' + esc(s.both) + '</div>' : '')
+    + (s.more ? '<details><summary>もっと詳しく</summary><p class="more">' + esc(s.more) + '</p></details>' : '')
+    + (post ? '' : '<div class="rank" role="group" aria-label="判定">' + RANKS.map(([v, l]) => '<button type="button" data-rk="' + key + '" data-r="' + v + '" aria-pressed="' + (r === v) + '">' + l + '</button>').join('') + '</div>')
+    + '<div class="btns">' + primary + '<button type="button" class="' + (g.lat ? 'got' : '') + '" data-loc="' + key + '">' + (g.lat ? '📍登録済（押すと更新）' : '📍現在地を登録') + '</button>' + extra + '</div>'
+    + '<textarea data-memo="' + key + '" placeholder="下見メモ（所要時間、トイレ、段差、駐車、説明に使えそうなもの）">' + esc(g.memo) + '</textarea></section>';
+}
+function viewPts(){
+  const P = cur.stops.filter(isPt);
+  document.getElementById('count').textContent = '地点 ' + P.length + '　★' + P.filter(s => rankOf(s) === 'star').length + '　採用 ' + P.filter(s => rankOf(s) !== 'x').length + '（1日の目安 10〜20〜40）' + (focusSet ? '　｜テーマで絞込中' : '');
+  V.innerHTML = cur.stops.map(s => {
+    const r = isPt(s) ? rankOf(s) : null;
+    let show = true;
+    if (focusSet) show = focusSet.has(s.name) || ['start', 'goal'].includes(s.k);
+    else if (filter === 'use') show = !isPt(s) || r !== 'x';
+    else if (filter === 'star') show = r === 'star';
+    else if (filter === 'b12') show = s.src === '1・2';
+    else if (filter === 'sig') show = s.k === 'sig';
+    else if (filter === 'todo') show = s.k !== 'todo' && !posOf(s);
+    return show ? cardHtml(s) : '';
+  }).join('') || '<p class="empty">該当する地点はありません。</p>';
+}
+const RTICON = { start: '🚩', goal: '🏁', sig: '🚦', turn: '↪', cross: '⚠', bridge: '🌉', pass: '・' };
+const XVCLS = { '一致': 'ok', '両説': 'two', '底本1のみ': 'o1', '底本2のみ': 'o2' };
+function viewRt(){
+  if (!cur.route) { V.innerHTML = '<p class="empty">このコースは底本の取り込み待ちです。底本1・2の地図の赤線から、交差点ごとの道順をここに書き出します。</p>'; return; }
+  const n = k => cur.route.filter(r => r.xv === k).length;
+  V.innerHTML = '<p style="font-size:.85rem;color:var(--sub);margin:0 0 6px">底本1・2の地図の赤線を、江戸方面から交差点ごとに並べました。この並びが正解線（赤線）の骨組みになります。曲がり方は江戸方面から歩いた場合です。</p>'
+    + '<div class="rtsum"><span class="xvb ok">一致 ' + n('一致') + '</span><span class="xvb o1">底本1のみ ' + n('底本1のみ') + '</span><span class="xvb o2">底本2のみ ' + n('底本2のみ') + '</span><span class="xvb two">⚖両説 ' + n('両説') + '</span></div>'
+    + cur.route.map((r, i) => { const o = r.k === 'sig' && SIG.list.length ? osmFind(r.name) : null;
+      const ob = r.k !== 'sig' || !SIG.list.length ? '' : (o ? '<span class="osmb y" data-fly="' + o.lat + ',' + o.lng + '">📍地図に表示あり</span>' : '<span class="osmb n">OSMに名前なし→現地で確認</span>');
+      return '<div class="rt ' + r.k + '"><div class="ri">' + (RTICON[r.k] || '・') + '</div><div class="rb"><div class="rn">' + esc(r.name) + (r.turn ? ' <span class="turn">' + esc(r.turn) + '</span>' : '') + ' <span class="xvb ' + XVCLS[r.xv] + '">' + esc(r.xv) + '</span>' + ob + '</div>'
+      + '<div class="rs"><span class="src s1">底本1</span>' + esc(r.b1) + '</div><div class="rs"><span class="src s2">底本2</span>' + esc(r.b2) + '</div>'
+      + (r.note ? '<div class="both" style="margin-top:6px">' + (r.xv === '両説' ? '<b>⚖ 両説あり</b>' : '') + esc(r.note) + '</div>' : '') + '</div></div>'; }).join('');
+}
+function viewXv(){
+  const P = cur.stops.filter(s => isPt(s) && s.k !== 'post');
+  if (!P.length) { V.innerHTML = '<p class="empty">このコースは底本の取り込み待ちです。底本1・2のページが揃うと、ここに両本の照合結果が出ます。</p>'; return; }
+  const both = P.filter(s => s.src === '1・2'), o1 = P.filter(s => s.src === '1'), o2 = P.filter(s => s.src === '2'), d = P.filter(s => s.both);
+  const pc = n => Math.round(n / P.length * 100);
+  const li = arr => arr.map(s => '<li><b data-j="' + sid(s) + '">' + (s.n ? NUM[s.n] : '◇') + esc(s.name) + '</b> ' + RCH[rankOf(s)] + '</li>').join('');
+  const weak = both.filter(s => ['dot', 'x'].includes(rankOf(s)));
+  const strong1 = o1.filter(s => rankOf(s) === 'star');
+  V.innerHTML = '<div class="xv"><h3>両本の重なり</h3><div class="bar"><div style="flex:' + both.length + ';background:linear-gradient(90deg,#6b3fa0,#0b6b8a)"></div><div style="flex:' + o1.length + ';background:#6b3fa0"></div><div style="flex:' + o2.length + ';background:#0b6b8a"></div></div>'
+    + '<div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.8rem;font-weight:800"><span><span class="src s12">両方</span>' + both.length + '</span><span><span class="src s1">底本1のみ</span>' + o1.length + '</span><span><span class="src s2">底本2のみ</span>' + o2.length + '</span></div>'
+    + '<p style="font-size:.85rem;margin:4px 0">両方の本に載る地点が全体の' + pc(both.length) + '%です。底本2は道順と施設情報（住所・営業時間・トイレ）、底本1は由来・年代と交差点ごとの道順に強く、互いの抜けを補い合っています。</p></div>'
+    + (cur.route ? '<div class="xv"><h3>道順（赤線）の照合</h3><p style="font-size:.85rem;margin:0">交差点・曲がり角' + cur.route.length + 'か所のうち、両本が同じ道を示すのが' + cur.route.filter(r => r.xv === '一致').length + 'か所、底本1だけに細かい記載があるのが' + cur.route.filter(r => r.xv === '底本1のみ').length + 'か所、道の取り方が違うのが' + cur.route.filter(r => r.xv === '両説').length + 'か所（' + cur.route.filter(r => r.xv === '両説').map(r => esc(r.name)).join('、') + '）です。「道順」タブで確認できます。</p></div>' : '')
+    + (cur.route && SIG.list.length ? (() => { const sg = cur.route.filter(r => r.k === 'sig'), hit = sg.filter(r => osmFind(r.name)), miss = sg.filter(r => !osmFind(r.name));
+        return '<div class="xv"><h3>交差点名の照合（底本 × OpenStreetMap）</h3><p style="font-size:.85rem;margin:0">底本の道順に出る🚦' + sg.length + 'か所のうち、' + hit.length + 'か所はOSMにも同じ名前があり、地図に表示板として出ています。' + (miss.length ? '名前が見つからなかった' + miss.length + 'か所（' + miss.map(r => esc(r.name)).join('、') + '）は、本の読み違い・交差点名の変更・OSMの未登録のどれかです。下見で表示板を写真に撮って確かめます。' : '') + '</p></div>'; })() : '')
+    + '<div class="xv"><h3>話の柱の候補（両方に載る地点）</h3><ul>' + li(both) + '</ul>'
+    + (weak.length ? '<p style="font-size:.85rem;margin:6px 0 0">⚠ 両方の本に載っているのに「・」「×」になっている地点：' + weak.map(s => esc(s.name)).join('、') + '。外す理由があるか確かめてください。</p>' : '') + '</div>'
+    + (() => { const ys = collectYears(), bad = ys.filter(e => e.ok === false), chk = ys.filter(e => e.ok !== null);
+        return '<div class="xv"><h3>年代の照合（和暦⇔西暦）</h3><p style="font-size:.85rem;margin:0">' + chk.length + '件を元号表で照合し、' + (bad.length ? '<b style="color:var(--red)">' + bad.length + '件が食い違っています</b>：' + bad.map(e => esc(e.s.name + ' ' + e.era + '(' + e.y + '年)')).join('、') : 'すべて一致しました') + '。元号表で照合できない書き方（「康平年間」のような期間など）は' + (ys.length - chk.length) + '件です。</p></div>'; })()
+    + '<div class="xv"><h3>⚖ 説明が食い違う所（' + d.length + '）</h3><ul>' + li(d) + '</ul><p style="font-size:.85rem;margin:6px 0 0">「想定問答」タブで、参加者に聞かれたときの答え方にまとめてあります。</p></div>'
+    + '<div class="xv"><h3>底本1にしかない地点（' + o1.length + '）</h3>' + (strong1.length ? '<p style="font-size:.85rem;margin:0">★にした地点：' + strong1.map(s => esc(s.name)).join('、') + '。底本2の道順から外れていないか、下見で確かめます。</p>' : '') + '<ul>' + li(o1) + '</ul></div>'
+    + '<div class="xv"><h3>底本2にしかない地点（' + o2.length + '）</h3><ul>' + li(o2) + '</ul></div>';
+}
+const YRE = /([一-龥々]{2,4}(?:\d{1,3}|元)年|[一-龥々]{2,4}年間)\((\d{3,4})(?:〜(\d{3,4}))?年\)/g;
+const ERA = {推古天皇:593,大化:645,延暦:782,永承:1046,康平:1058,天正:1573,文禄:1592,慶長:1596,元和:1615,寛永:1624,正保:1644,慶安:1648,承応:1652,明暦:1655,万治:1658,寛文:1661,延宝:1673,天和:1681,貞享:1684,元禄:1688,宝永:1704,正徳:1711,享保:1716,元文:1736,寛保:1741,延享:1744,寛延:1748,宝暦:1751,明和:1764,安永:1772,天明:1781,寛政:1789,享和:1801,文化:1804,文政:1818,天保:1830,弘化:1844,嘉永:1848,安政:1854,万延:1860,文久:1861,元治:1864,慶応:1865,明治:1868,大正:1912,昭和:1926,平成:1989,令和:2019};
+function eraCheck(era, y){
+  const m = era.match(/^([一-龥々]+?)(\d{1,3}|元)年$/); if (!m || !(m[1] in ERA)) return null;
+  return ERA[m[1]] + (m[2] === '元' ? 1 : +m[2]) - 1 === y;
+}
+function collectYears(){
+  const ev = [];
+  cur.stops.forEach(s => ['note', 'more', 'both'].forEach(f => {
+    const txt = s[f]; if (!txt) return;
+    txt.split(/(?<=。)/).forEach(sen => { let m; YRE.lastIndex = 0; while ((m = YRE.exec(sen))) ev.push({ y: +m[2], era: m[1], s, sen: sen.trim(), ok: eraCheck(m[1], +m[2]) }); });
+  }));
+  const seen = new Set();
+  return ev.filter(e => { const k = e.y + '|' + e.s.name + '|' + e.sen; if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => a.y - b.y);
+}
+function viewYr(){
+  const uniq = collectYears();
+  if (!uniq.length) { V.innerHTML = '<p class="empty">このコースは底本の取り込み待ちです。年代のある記述が入ると、ここに年表ができます。</p>'; return; }
+  const byY = {}; uniq.forEach(e => (byY[e.y] = byY[e.y] || []).push(e));
+  V.innerHTML = '<p style="font-size:.85rem;color:var(--sub);margin:0 0 6px">両方の本の年代を古い順に並べました。赤い年は、複数の地点が同じ年でつながる所です。地点名を押すと、その地点に移ります。</p>'
+    + Object.keys(byY).map(y => { const es = byY[y], multi = new Set(es.map(e => e.s.name)).size > 1;
+      return '<div class="yr' + (multi ? ' multi' : '') + '"><div class="y">' + y + '<small>' + esc(es[0].era) + (es.some(e => e.ok === false) ? ' ⚠要確認' : '') + '</small></div><div class="ev">' + es.map(e => '<div><b data-j="' + sid(e.s) + '">' + esc(e.s.n ? NUM[e.s.n] + e.s.name : e.s.name) + '</b>　' + esc(e.sen) + '</div>').join('') + '</div></div>'; }).join('');
+}
+function viewTh(){
+  if (!cur.themes) { V.innerHTML = '<p class="empty">このコースは底本の取り込み待ちです。地点が入ると、地点をまたいで話をつなぐテーマを用意します。</p>'; return; }
+  V.innerHTML = '<p style="font-size:.85rem;color:var(--sub);margin:0 0 6px">離れた地点を一本の話でつなぐテーマです。「地図で見る」を押すと、そのテーマの地点だけを地図と一覧に出します。</p>'
+    + cur.themes.map((t, i) => '<div class="th"><h3>' + esc(t.t) + '</h3><p>' + esc(t.d) + '</p><div class="chips">' + t.pts.map(n => { const s = cur.stops.find(x => x.name === n); return s ? '<button type="button" data-j="' + sid(s) + '">' + esc(s.n ? NUM[s.n] + n : n) + '</button>' : ''; }).join('') + '</div><button type="button" class="go" data-th="' + i + '">地図で見る</button></div>').join('');
+}
+function viewQa(){
+  if (!cur.qa) { V.innerHTML = '<p class="empty">このコースは底本の取り込み待ちです。</p>'; return; }
+  V.innerHTML = '<p style="font-size:.85rem;color:var(--sub);margin:0 0 6px">本によって説明が違う所や、聞かれやすい所の答え方です。一方に寄せず、両説を出典付きで伝えます。</p>'
+    + cur.qa.map(q => '<div class="qa"><div class="q">' + esc(q.q) + '</div><div class="a">' + esc(q.a) + '</div><div class="s">出典：' + esc(q.src) + '</div></div>').join('');
+}
+function jump(key){
+  view = 'pts'; filter = 'all'; drawView();
+  const el = document.querySelector('[data-id="' + key + '"]');
+  if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('hl'); setTimeout(() => el.classList.remove('hl'), 2000); }
+}
+V.addEventListener('click', e => {
+  const fl = e.target.closest('[data-fly]'); if (fl && HAS_MAP) { const [a, b] = fl.dataset.fly.split(',').map(Number); map.setView([a, b], 17); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  const j = e.target.closest('[data-j]'); if (j) { jump(j.dataset.j); return; }
+  const th = e.target.closest('[data-th]');
+  if (th) { focusSet = new Set(cur.themes[+th.dataset.th].pts); view = 'pts'; drawView(); drawPins(); window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (HAS_MAP) { const ps = cur.stops.filter(s => focusSet.has(s.name)).map(posOf).filter(Boolean); if (ps.length) map.fitBounds(ps, { padding: [30, 30], maxZoom: 16 }); } return; }
+  const rk = e.target.closest('[data-rk]');
+  if (rk) { const s = cur.stops.find(x => sid(x) === rk.dataset.rk); gp(s).rank = rk.dataset.r; save(); const y = window.scrollY; drawView(); drawPins(); window.scrollTo(0, y); return; }
+  const lb = e.target.closest('[data-loc]');
+  if (lb) {
+    if (!navigator.geolocation) { alert('この端末では現在地を取得できません'); return; }
+    lb.textContent = '取得中…';
+    navigator.geolocation.getCurrentPosition(p => {
+      const s = cur.stops.find(x => sid(x) === lb.dataset.loc), g = gp(s);
+      g.lat = +p.coords.latitude.toFixed(6); g.lng = +p.coords.longitude.toFixed(6); g.acc = Math.round(p.coords.accuracy);
+      g.at = new Date().toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      save(); const y = window.scrollY; drawView(); drawPins(); window.scrollTo(0, y);
+    }, () => { alert('現在地を取得できませんでした'); drawView(); }, { enableHighAccuracy: true, timeout: 15000 });
+  }
+});
+V.addEventListener('input', e => { const k = e.target.dataset.memo; if (!k) return; const s = cur.stops.find(x => sid(x) === k); gp(s).memo = e.target.value; save(); });
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const t = cs().track;
+  const lines = cur.stops.map(s => {
+    const g = gp(s);
+    const head = isPt(s) ? (s.k === 'post' ? '宿 ' : (s.n ? NUM[s.n] : '◇')) + s.name + (s.k === 'post' ? '' : ' ' + RCH[rankOf(s)]) : (ICON[s.k] || '') + s.name;
+    const pos = g.lat ? ' 位置 ' + g.lat + ',' + g.lng + '（±' + g.acc + 'm ' + g.at + '）' : '';
+    const memo = g.memo ? '\n  メモ：' + g.memo.replace(/\n/g, ' ') : '';
+    return (isPt(s) || pos || memo) ? head + pos + memo : null;
+  }).filter(Boolean);
+  const txt = '日光街道 下見帳　コース' + cur.no + ' ' + cur.title + '\n' + (t && t.pts.length ? '道筋の記録：' + t.pts.length + '点・約' + (trackLen(t.pts) / 1000).toFixed(2) + 'km（線は「書き出し」のファイルで送ってください）\n' : '') + lines.join('\n');
+  const done = () => alert('コピーしました');
+  if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done, () => prompt('コピーしてください', txt)); else prompt('コピーしてください', txt);
+});
+function drawAll(fit){ drawCourses(); drawHead(); drawMap(fit !== false); trkStat(); drawView(); }
+drawAll(true);
+</script>
+</body>
+</html>
