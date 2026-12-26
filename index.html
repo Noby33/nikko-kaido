@@ -175,6 +175,19 @@ textarea{width:100%;font:inherit;font-size:.92rem;padding:8px;border:2px solid v
 footer{font-size:.72rem;color:var(--sub);padding:0 4px;line-height:1.6}
 footer p{margin:0 0 8px}
 .empty{padding:24px 8px;color:var(--sub);font-size:.9rem}
+
+.mibar{position:sticky;top:0;z-index:5;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px;margin:0 0 8px}
+.mibar .r{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.mibar button{font-size:1.05rem;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+.mibar button.go{background:var(--red);color:#fff;border-color:var(--red);font-weight:bold;flex:1;min-width:9em}
+.mibar select{font-size:.9rem;padding:6px;border-radius:6px;border:1px solid var(--line)}
+.mibar .now{font-size:.85rem;color:var(--sub);margin-top:6px}
+.mi{display:flex;gap:8px;padding:8px;border-bottom:1px solid var(--line);cursor:pointer}
+.mi .ix{min-width:2em;text-align:right;color:var(--sub);font-variant-numeric:tabular-nums}
+.mi .nm{font-weight:bold}.mi .nm small{font-weight:normal;color:var(--sub);margin-left:4px}
+.mi .ds{font-size:.88rem;color:var(--sub);margin-top:2px}
+.mi.on{background:#fff4d6;outline:2px solid var(--warnline);border-radius:6px}
+.mi.done .nm{color:#888}
 </style>
 </head>
 <body>
@@ -207,6 +220,7 @@ footer p{margin:0 0 8px}
   <button role="tab" data-v="yr" aria-selected="false">年表</button>
   <button role="tab" data-v="th" aria-selected="false">テーマ</button>
   <button role="tab" data-v="qa" aria-selected="false">問答</button>
+  <button role="tab" data-v="mi" aria-selected="false">見所</button>
   <button role="tab" data-v="st" aria-selected="false" style="color:#c4161c">予行</button>
 </div>
 <div id="ptsBar">
@@ -264,7 +278,7 @@ function drawCourses(){
 }
 document.getElementById('courses').addEventListener('click', e => {
   const b = e.target.closest('[data-c]'); if (!b) return;
-  cur = C.find(c => c.id === b.dataset.c); focusSet = null;
+  ttsStop(); TTS.i = 0; TTS.done.clear(); cur = C.find(c => c.id === b.dataset.c); focusSet = null;
   try { stIdx = +(localStorage.getItem(KEY + '-st-' + b.dataset.c) || 0); } catch (e) { stIdx = 0; }
   try { localStorage.setItem(KEY + '-cur', cur.id); } catch (e) {}
   drawAll();
@@ -452,6 +466,7 @@ document.getElementById('clrBtn').addEventListener('click', () => {
 /* ---------- views ---------- */
 document.querySelector('.views').addEventListener('click', e => {
   const b = e.target.closest('[data-v]'); if (!b) return;
+  if (b.dataset.v !== 'mi') ttsStop();
   view = b.dataset.v; drawView();
 });
 document.getElementById('filter').addEventListener('click', e => {
@@ -463,7 +478,7 @@ function drawView(){
   document.querySelectorAll('.views [data-v]').forEach(b => b.setAttribute('aria-selected', b.dataset.v === view));
   document.querySelectorAll('#filter [data-f]').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === filter));
   document.getElementById('ptsBar').classList.toggle('hide', view !== 'pts');
-  ({ pts: viewPts, rt: viewRt, xv: viewXv, yr: viewYr, th: viewTh, qa: viewQa, st: viewSt })[view]();
+  ({ pts: viewPts, rt: viewRt, xv: viewXv, yr: viewYr, th: viewTh, qa: viewQa, mi: viewMi, st: viewSt })[view]();
 }
 function cardHtml(s){
   const g = gp(s), key = sid(s);
@@ -517,6 +532,100 @@ function viewRt(){
       + '<div class="rs"><span class="src s1">底本1</span>' + esc(r.b1) + '</div><div class="rs"><span class="src s2">底本2</span>' + esc(r.b2) + '</div>'
       + (r.note ? '<div class="both" style="margin-top:6px">' + (r.xv === '両説' ? '<b>⚖ 両説あり</b>' : '') + esc(r.note) + '</div>' : '') + '</div></div>'; }).join('');
 }
+/* ---------- 見所（底本1）の一覧と連続読み上げ ---------- */
+const YOMI = [['日本国道路元標','にほんこくどうろげんぴょう'],['晒し場跡','さらしばあと'],['魚河岸','うおがし'],['小津和紙','おづわし'],['於竹大日如来井戸跡','おたけだいにちにょらいいどあと'],['宝田恵比寿神社','たからだえびすじんじゃ'],['郡代屋敷跡','ぐんだいやしきあと'],['浅草見附','あさくさみつけ'],['銀杏岡八幡神社','いちょうおかはちまんじんじゃ'],['鳥越神社','とりごえじんじゃ'],['首尾の松','しゅびのまつ'],['松平西福寺','まつだいらさいふくじ'],['揖取稲荷神社','かじとりいなりじんじゃ'],['榧寺','かやでら'],['榧の木','かやのき'],['駒形どぜう','こまかたどぜう'],['風雷神門','ふうらいじんもん'],['市村座','いちむらざ'],['猿若町','さるわかちょう'],['春慶院','しゅんけいいん'],['駿馬塚','しゅんめづか'],['東禅寺','とうぜんじ'],['小塚原','こづかっぱら'],['西光寺','さいこうじ'],['河原稲荷神社','かわらいなりじんじゃ'],['見返り柳','みかえりやなぎ'],['檜前浜成','ひのくまのはまなり'],['竹成','たけなり'],['役小角','えんのおづぬ'],['黒珍','こくちん'],['瑞光石','ずいこうせき'],['伊奈忠次','いなただつぐ'],['馬込勘解由','まごめかげゆ'],['掃部堤','かもんづつみ'],['掃部宿','かもんじゅく'],['石出吉胤','いしでよしたね'],['高尾太夫','たかおだゆう'],['伊達綱宗','だてつなむね'],['桂昌院','けいしょういん'],['博労','ばくろう'],['猪牙舟','ちょきぶね'],['産土神','うぶすながみ'],['勧請','かんじょう'],['連鼓','れんこ'],['褌','ふんどし'],['風袋','かざぶくろ'],['鏝絵','こてえ'],['伊豆の長八','いずのちょうはち'],['地漉紙','じすきがみ'],['勝海上人','しょうかいしょうにん'],['大聖歓喜天','だいしょうかんぎてん'],['御典医','ごてんい'],['労咳','ろうがい'],['二柱','ふたはしら'],['熊野権現','くまのごんげん'],['天領','てんりょう'],['青海原','あおうなばら'],['題目塔','だいもくとう'],['腑分け','ふわけ'],['刑死者','けいししゃ'],['乙姫','おとひめ'],['高札場','こうさつば'],['矢立初め','やたてはじめ'],['行く春や鳥啼き魚の目は泪','ゆくはるや とりなきうおの めはなみだ'],['鮎の子のしら魚送る別哉','あゆのこの しらうおおくる わかれかな'],['寒風にもろくもくつる紅葉かな','かんぷうに もろくもくつる もみじかな'],['神輿まつまのどぜう汁すすりけり','みこしまつまの どぜうじる すすりけり'],['やっちゃ場','やっちゃば'],['源長寺','げんちょうじ'],['橋戸稲荷','はしどいなり'],['姥ケ池','うばがいけ'],['素盞雄神社','すさのおじんじゃ'],['待乳山聖天','まつちやましょうでん'],['十思公園','じっしこうえん'],['第六天榊神社','だいろくてんさかきじんじゃ']];
+function forSpeech(t){
+  t = String(t || '').replace(/（底本[12・]+）|（本書の記載[^）]*）|（読み取り要確認）|（寄り道）/g, '');
+  t = t.replace(/(\d+|元)年\((\d+)年\)/g, '$1年、西暦$2年、').replace(/(\d)m(?![a-z])/g, '$1メートル').replace(/\((\d+)〜(\d+)年\)/g, '、西暦$1年から$2年、');
+  for (const [a, b] of YOMI) t = t.split(a).join(b);
+  return t.replace(/[「」『』]/g, '').replace(/\s+/g, ' ').trim();
+}
+function b1Desc(s){
+  const m = (s.more || '').match(/底本1：(.+?)(?=底本[12]|$)/);
+  const t = (s.src === '1' || s.k === 'info' || !m) ? (s.note || '') : m[1];
+  return t.replace(/^食事の候補。/, '').replace(/底本1の地図注記：[^。]*。?/g, '').replace(/底本2：[^。]*。?/g, '').replace(/底本1：/g, '').trim();
+}
+function miList(){
+  return (cur.stops || []).filter(s => s.k !== 'sig' && s.k !== 'wc' && s.k !== 'start' && s.k !== 'goal'
+    && (/1/.test(s.src || '') || (s.k === 'info' && /（底本1）/.test(s.note || ''))));
+}
+const TTS = { on: false, i: 0, done: new Set(), lock: null, set: (() => { try { return Object.assign({ rate: 1, mode: 'full', voice: '' }, JSON.parse(localStorage.getItem('nikko-shitamicho-v1-tts') || '{}')); } catch (e) { return { rate: 1, mode: 'full', voice: '' }; } })() };
+function ttsSave(){ try { localStorage.setItem('nikko-shitamicho-v1-tts', JSON.stringify(TTS.set)); } catch (e) {} }
+function jaVoices(){ return (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => /^ja/i.test(v.lang)); }
+function ttsStop(){
+  TTS.on = false; if (window.speechSynthesis) speechSynthesis.cancel();
+  if (TTS.lock) { try { TTS.lock.release(); } catch (e) {} TTS.lock = null; }
+  miMark();
+}
+function ttsSpeak(){
+  const L = miList();
+  if (!TTS.on) return;
+  if (TTS.i >= L.length) { TTS.on = false; miMark(); const u = new SpeechSynthesisUtterance('以上で、' + cur.title.replace('→', 'から') + 'までの見所、' + L.length + 'か所の読み上げを終わります。'); u.lang = 'ja-JP'; u.rate = TTS.set.rate; speechSynthesis.speak(u); return; }
+  const s = L[TTS.i];
+  const head = (TTS.i + 1) + '番、' + (s.kana || forSpeech(s.name)) + '。';
+  const text = TTS.set.mode === 'name' ? head : head + forSpeech(b1Desc(s));
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ja-JP'; u.rate = TTS.set.rate;
+  const v = jaVoices().find(v => v.name === TTS.set.voice); if (v) u.voice = v;
+  const my = TTS.i;
+  u.onend = () => { if (!TTS.on || TTS.i !== my) return; TTS.done.add(my); TTS.i++; setTimeout(ttsSpeak, TTS.set.mode === 'name' ? 300 : 700); };
+  u.onerror = e => { if (e.error === 'interrupted' || e.error === 'canceled') return; TTS.on = false; miMark(); };
+  miMark(true);
+  speechSynthesis.speak(u);
+}
+function ttsPlay(from){
+  if (!window.speechSynthesis) { alert('この端末のブラウザは読み上げに対応していません'); return; }
+  speechSynthesis.cancel();
+  if (from != null) TTS.i = from;
+  if (TTS.i >= miList().length) TTS.i = 0;
+  TTS.on = true;
+  if (navigator.wakeLock && !TTS.lock) navigator.wakeLock.request('screen').then(l => { TTS.lock = l; }).catch(() => {});
+  ttsSpeak();
+}
+function miMark(scroll){
+  const L = miList();
+  document.querySelectorAll('.mi').forEach(el => { const i = +el.dataset.mi; el.classList.toggle('on', i === TTS.i && TTS.on); el.classList.toggle('done', TTS.done.has(i)); });
+  const nw = document.getElementById('miNow'), pb = document.getElementById('miPlay');
+  if (nw) nw.textContent = (TTS.on ? '🔊 読み上げ中：' : '次は：') + (L[TTS.i] ? (TTS.i + 1) + '／' + L.length + '　' + L[TTS.i].name : '最後まで読みました（全' + L.length + 'か所）');
+  if (pb) pb.textContent = TTS.on ? '⏸ 止める' : (TTS.i > 0 && TTS.i < L.length ? '▶ 続きから読む' : '▶ 連続して読み上げ');
+  if (scroll && TTS.on) { const el = document.querySelector('.mi.on'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+}
+function viewMi(){
+  const L = miList();
+  if (!L.length) { V.innerHTML = '<p class="empty">このコースは底本1の取り込み待ちです。</p>'; return; }
+  const vs = jaVoices();
+  V.innerHTML = '<div class="mibar"><div class="r"><button type="button" class="go" id="miPlay"></button><button type="button" id="miPrev" aria-label="前へ">⏮</button><button type="button" id="miNext" aria-label="次へ">⏭</button><button type="button" id="miTop">↺ 最初から</button></div>'
+    + '<div class="r" style="margin-top:6px"><select id="miMode"><option value="full">名前と説明</option><option value="name">名前だけ（通し確認）</option></select>'
+    + '<select id="miRate">' + [0.8, 0.9, 1, 1.1, 1.25, 1.5].map(r => '<option value="' + r + '">速さ ' + r + '</option>').join('') + '</select>'
+    + (vs.length > 1 ? '<select id="miVoice"><option value="">声：標準</option>' + vs.map(v => '<option>' + esc(v.name) + '</option>').join('') + '</select>' : '') + '</div>'
+    + '<div class="now" id="miNow"></div></div>'
+    + '<p style="font-size:.85rem;color:var(--sub);margin:0 0 6px">底本1『ちゃんと歩ける日光街道』に載る見所を、日本橋から千住へ歩く順に並べました（交差点・トイレは除く）。行を押すと、そこから読み上げます。読み上げ中は画面を消さないでください（iPhoneは画面が消えると止まります）。</p>'
+    + L.map((s, i) => '<div class="mi" data-mi="' + i + '"><div class="ix">' + (i + 1) + '</div><div><div class="nm">' + esc(s.name) + (s.n ? '<small>底本2の地点' + s.n + '</small>' : '') + '</div><div class="ds">' + esc(b1Desc(s)) + '</div></div></div>').join('');
+  document.getElementById('miMode').value = TTS.set.mode;
+  document.getElementById('miRate').value = String(TTS.set.rate);
+  const mv = document.getElementById('miVoice'); if (mv) mv.value = TTS.set.voice;
+  miMark();
+}
+V.addEventListener('click', e => {
+  if (view !== 'mi') return;
+  const t = e.target;
+  if (t.id === 'miPlay') { TTS.on ? ttsStop() : ttsPlay(); return; }
+  if (t.id === 'miPrev') { ttsPlay(Math.max(0, TTS.i - 1)); return; }
+  if (t.id === 'miNext') { ttsPlay(Math.min(miList().length - 1, TTS.i + 1)); return; }
+  if (t.id === 'miTop') { TTS.done.clear(); ttsPlay(0); return; }
+  const row = t.closest('.mi'); if (row) ttsPlay(+row.dataset.mi);
+});
+V.addEventListener('change', e => {
+  if (view !== 'mi') return;
+  const t = e.target;
+  if (t.id === 'miMode') TTS.set.mode = t.value;
+  else if (t.id === 'miRate') TTS.set.rate = +t.value;
+  else if (t.id === 'miVoice') TTS.set.voice = t.value;
+  else return;
+  ttsSave(); if (TTS.on) ttsPlay();
+});
+if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => { if (view === 'mi' && !TTS.on) viewMi(); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && TTS.on && !TTS.lock && navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { TTS.lock = l; }).catch(() => {}); });
 function viewXv(){
   const P = cur.stops.filter(s => isPt(s) && s.k !== 'post');
   if (!P.length) { V.innerHTML = '<p class="empty">このコースは底本の取り込み待ちです。底本1・2のページが揃うと、ここに両本の照合結果が出ます。</p>'; return; }
