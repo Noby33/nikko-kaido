@@ -115,6 +115,17 @@ textarea{width:100%;font:inherit;font-size:.92rem;padding:8px;border:2px solid v
 .mebtn{position:absolute;right:10px;bottom:28px;z-index:700;border:2px solid #1a73e8;background:#fff;color:#1a73e8;font-weight:800;font-size:.85rem;border-radius:22px;padding:8px 14px;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .mebtn[aria-pressed="true"]{background:#1a73e8;color:#fff}
 .npin{background:none;border:0}
+@media (orientation:portrait){#map{height:58vh}}
+.near{display:flex;gap:6px;padding:6px 8px;background:#17325c;color:#fff;font-size:.9rem;align-items:stretch}
+.near button{flex:1;min-height:44px;border:0;border-radius:8px;background:rgba(255,255,255,.12);color:#fff;font:inherit;text-align:left;padding:4px 8px;line-height:1.3}
+.near button b{display:block;font-size:1rem}
+.near button.nx{background:#c4161c}
+.npin.add b{background:#6b3fa0}
+.addf{border:2px solid #6b3fa0;border-radius:10px;padding:10px;margin:8px 0;background:#faf7ff}
+.addf img{max-width:100%;max-height:200px;border-radius:6px;display:block;margin-bottom:6px}
+.addf input,.addf textarea{width:100%;font-size:16px;padding:8px;border:1px solid #c8c2b4;border-radius:6px;margin:4px 0}
+.addf .why{font-size:.85rem;color:#444}
+.mini.add{border-left:4px solid #6b3fa0}
 .npin b{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#0b6b3a;color:#fff;font:800 14px/1 "Hiragino Sans","Noto Sans JP",sans-serif;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.45)}
 .npin.star b{background:#c4161c;width:30px;height:30px;font-size:15px}
 .npin.dot b{background:#666}.npin.x b{background:#aaa;opacity:.7}
@@ -198,6 +209,7 @@ footer p{margin:0 0 8px}
 <nav class="courses" id="courses" aria-label="コース"></nav>
 <section class="chead" id="chead"></section>
 <div style="position:relative"><div id="map" role="application" aria-label="地図"></div><button type="button" id="meBtn" class="mebtn" aria-pressed="false">◎ 現在地</button></div>
+<div class="near hide" id="near"></div>
 <div class="legend">
   <span><i style="border-top:5px solid #d00"></i>赤線＝正解の道筋（底本1・2から作成）</span>
   <span><i style="border-top:4px solid #7a7a7a"></i>灰線＝下見ログ（あとで見返す用）</span>
@@ -211,6 +223,8 @@ footer p{margin:0 0 8px}
     <button type="button" id="dlBtn">💾 地点の位置を書き出し</button>
     <button type="button" id="clrBtn">🗑</button>
   </div>
+  <div class="row"><label class="file">📷 写真から見所を追加<input type="file" id="addIn" accept="image/jpeg,image/*"></label></div>
+  <div id="addBox"></div>
   <div class="stat" id="trkStat"></div>
 </section>
 <div class="views" role="tablist">
@@ -240,7 +254,7 @@ footer p{margin:0 0 8px}
   <footer>
     <p><b>線の見方</b>：赤線は、底本1・2の地図の赤い街道線をもとに、国土地理院の道路中心線に沿わせて作る「正解の道筋」です（準備中のコースは、CODHの概略線を点線で出しています）。灰色の線は下見ログです。GPSは記録アプリにバックグラウンドで常時記録させ、あとでGPXファイルを読み込んで、赤線と見比べて振り返ります。</p>
     <p><b>照合の考え方</b>：両方の本に載る地点は話の柱（★◯の候補）にします。片方だけの地点はプラスアルファにします。説明が食い違う所は⚖両説として想定問答に回します。年表は、両方の本の年代を並べ、同じ年の出来事を地点をまたいでつなげます。</p>
-    <p>出典：『ちゃんと歩ける日光街道』（正式な書名・著者・出版社は奥付で要確認）／内田晃・街道歩き委員会『40代からの街道歩き《日光街道編》』創英社／三省堂書店（ISBN978-4-86659-001-1）。街道線・宿場：『江戸主要街道データセット』『江戸宿場データセット』（ROIS-DS人文学オープンデータ共同利用センター作成）doi:10.20676/00000452、CC BY 4.0。背景地図：国土地理院 地理院タイル。交差点名：© OpenStreetMap contributors（ODbL）。OSMの交差点名は有志の登録によるもので、抜けや古い名前があり得ます。</p>
+    <p>出典：『ちゃんと歩ける日光街道』（正式な書名・著者・出版社は奥付で要確認）／内田晃・街道歩き委員会『40代からの街道歩き《日光街道編》』創英社／三省堂書店（ISBN978-4-86659-001-1）。底本3（先輩の推薦、取り込み準備中）：大高利一郎『日光街道をあるく』（ISBN4-88142-379-7。出版社・発行年は奥付で要確認）。街道線・宿場：『江戸主要街道データセット』『江戸宿場データセット』（ROIS-DS人文学オープンデータ共同利用センター作成）doi:10.20676/00000452、CC BY 4.0。背景地図：国土地理院 地理院タイル。交差点名：© OpenStreetMap contributors（ODbL）。OSMの交差点名は有志の登録によるもので、抜けや古い名前があり得ます。</p>
   </footer>
 </main>
 <div class="viewer hide" id="viewer"><div class="vbar"><span id="vTitle" style="flex:1"></span><button type="button" id="vZoom">拡大</button><button type="button" id="vRe">差し替え</button><button type="button" id="vClose">✕ 閉じる</button></div><div class="vimg"><img id="vImg" alt="本のページ"></div></div>
@@ -415,6 +429,7 @@ function drawPins(){
     L.marker(p, { icon: L.divIcon({ className: cls, html, iconSize: [0, 0] }), zIndexOffset: s.n ? (r === 'star' ? 900 : 800) : 400, keyboard: false })
       .on('click', () => { view === 'st' ? stGo(stList().findIndex(x => sid(x) === sid(s))) : jump(sid(s)); }).addTo(pinL);
   });
+  addedStops().forEach(a => L.marker([a.lat, a.lng], { icon: L.divIcon({ className: 'npin add', html: '<b>＋</b><span>' + esc(a.name) + '</span>', iconSize: [0, 0] }), zIndexOffset: 700, keyboard: false }).bindPopup(esc(a.name) + (a.memo ? '<br>' + esc(a.memo) : '')).addTo(pinL));
 }
 
 /* ---------- track ---------- */
@@ -435,7 +450,7 @@ document.getElementById('fileIn').addEventListener('change', e => {
       const txt = r.result;
       if (/<gpx/i.test(txt)) {
         const x = new DOMParser().parseFromString(txt, 'application/xml');
-        x.querySelectorAll('trkpt,rtept').forEach(n => pts.push([+n.getAttribute('lat'), +n.getAttribute('lon'), 0]));
+        x.querySelectorAll('trkpt,rtept').forEach(n => { const tm = n.querySelector('time'); pts.push([+n.getAttribute('lat'), +n.getAttribute('lon'), tm ? Date.parse(tm.textContent) || 0 : 0]); });
       } else {
         const g = JSON.parse(txt);
         const walk = o => { if (!o) return; if (o.type === 'FeatureCollection') o.features.forEach(walk); else if (o.type === 'Feature') walk(o.geometry); else if (o.type === 'LineString') o.coordinates.forEach(c => pts.push([c[1], c[0], 0])); else if (o.type === 'MultiLineString') o.coordinates.forEach(l => l.forEach(c => pts.push([c[1], c[0], 0]))); };
@@ -518,6 +533,12 @@ function viewPts(){
     else if (filter === 'todo') show = s.k !== 'todo' && !posOf(s);
     return show ? cardHtml(s) : '';
   }).join('') || '<p class="empty">該当する地点はありません。</p>';
+  const A = addedStops();
+  if (A.length) {
+    V.innerHTML += '<h3 style="margin:16px 0 6px;color:#6b3fa0">現地で追加した見所（' + A.length + '）</h3>'
+      + A.map(a => '<div class="mini add" data-add="' + esc(a.id) + '"><span class="ic">＋</span><div style="flex:1"><b>' + esc(a.name) + '</b>' + esc(a.memo || '') + '<br><small>' + (a.t ? esc(new Date(a.t).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })) + '・' : '') + esc(a.how || '') + '</small> <button type="button" data-addgo="' + esc(a.id) + '">地図</button> <button type="button" data-adddel="' + esc(a.id) + '">削除</button></div></div>').join('')
+      + '<button type="button" class="export" id="addExp">追加した見所を書き出す（コピーしてClaudeに渡すと、下見帳の本体に取り込みます）</button>';
+  }
 }
 const RTICON = { start: '🚩', goal: '🏁', sig: '🚦', turn: '↪', cross: '⚠', bridge: '🌉', pass: '・' };
 const XVCLS = { '一致': 'ok', '両説': 'two', '底本1のみ': 'o1', '底本2のみ': 'o2' };
@@ -725,16 +746,132 @@ document.getElementById('exportBtn').addEventListener('click', () => {
 let meWatch = null, meDot = null, meAcc = null, meFirst = true;
 document.getElementById('meBtn').addEventListener('click', e => {
   const b = e.currentTarget;
-  if (meWatch != null) { navigator.geolocation.clearWatch(meWatch); meWatch = null; b.setAttribute('aria-pressed', 'false'); [meDot, meAcc].forEach(l => l && map.removeLayer(l)); meDot = meAcc = null; return; }
+  if (meWatch != null) { navigator.geolocation.clearWatch(meWatch); meWatch = null; b.setAttribute('aria-pressed', 'false'); [meDot, meAcc].forEach(l => l && map.removeLayer(l)); meDot = meAcc = null; document.getElementById('near').classList.add('hide'); return; }
   if (!navigator.geolocation || !HAS_MAP) return;
   b.setAttribute('aria-pressed', 'true'); meFirst = true;
   meWatch = navigator.geolocation.watchPosition(pos => {
     const ll = [pos.coords.latitude, pos.coords.longitude];
     if (!meDot) { meAcc = L.circle(ll, { radius: pos.coords.accuracy, color: '#1a73e8', weight: 1, fillOpacity: .12 }).addTo(map); meDot = L.circleMarker(ll, { radius: 8, color: '#fff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1 }).addTo(map); }
     else { meDot.setLatLng(ll); meAcc.setLatLng(ll); meAcc.setRadius(pos.coords.accuracy); }
-    if (meFirst) { map.setView(ll, 17); meFirst = false; }
+    nearUpdate(ll, meFirst); meFirst = false;
   }, () => { b.setAttribute('aria-pressed', 'false'); meWatch = null; }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
 });
+
+
+
+V.addEventListener('click', e => {
+  const g = e.target.closest('[data-addgo]'), d = e.target.closest('[data-adddel]');
+  if (g) { const a = addedStops().find(x => x.id === g.dataset.addgo); if (a && HAS_MAP) { map.setView([a.lat, a.lng], 17); document.getElementById('map').scrollIntoView({ block: 'start' }); } }
+  if (d && confirm('この見所を削除しますか？')) { const c = cs(); c.added = (c.added || []).filter(x => x.id !== d.dataset.adddel); save(); drawPins(); drawView(); }
+  if (e.target.id === 'addExp') {
+    const txt = JSON.stringify({ course: cur.id, added: (cs().added || []).map(a => ({ name: a.name, memo: a.memo, lat: +a.lat.toFixed(6), lng: +a.lng.toFixed(6), time: a.t ? new Date(a.t).toISOString() : null, how: a.how })) }, null, 1);
+    const done = () => alert('コピーしました。Claudeとの会話に貼り付けてください');
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done, () => prompt('コピーしてください', txt)); else prompt('コピーしてください', txt);
+  }
+});
+
+/* ---------- 現在地の前後の見所（拡大しすぎず、前と次の見所が画面に入る縮尺にする） ---------- */
+function redPts(){ return (cur.red || []).flat(); }
+function chainOf(ll){
+  const R = redPts(); if (!R.length) return null;
+  let best = 0, bd = Infinity, acc = 0, at = 0;
+  for (let i = 0; i < R.length; i++) { if (i) acc += dist(R[i - 1], R[i]); const d = dist(R[i], ll); if (d < bd) { bd = d; best = i; at = acc; } }
+  return { c: at, off: bd };
+}
+let nearPrev = null, nearNext = null, nearLL = null;
+function nearList(){
+  return cur.stops.concat(addedStops()).filter(s => (isPt(s) && rankOf(s) !== 'x') || s.k === 'add').map(s => { const p = posOf(s); if (!p) return null; const c = chainOf(p); return c && c.off < 400 ? { s, p, c: c.c } : null; }).filter(Boolean).sort((a, b) => a.c - b.c);
+}
+function nearUpdate(ll, refit){
+  nearLL = ll;
+  const me = chainOf(ll), box = document.getElementById('near');
+  if (!me) { if (refit) map.setView(ll, 16); return; }
+  const L2 = nearList();
+  const prev = [...L2].reverse().find(x => x.c <= me.c + 15), next = L2.find(x => x.c > me.c + 15);
+  const changed = (next && next.s) !== nearNext || (prev && prev.s) !== nearPrev;
+  nearPrev = prev && prev.s; nearNext = next && next.s;
+  const lab = (x, k) => x ? '<button type="button" class="' + k + '" data-nr="' + k + '">' + (k === 'nx' ? '次 ▶ ' : '◀ 前 ') + Math.round(dist(ll, x.p)) + 'm<b>' + esc((x.s.n ? x.s.n + ' ' : '') + x.s.name) + '</b></button>' : '';
+  box.innerHTML = lab(prev, 'pv') + lab(next, 'nx'); box.classList.remove('hide');
+  if (refit || changed) {
+    const b = L.latLngBounds([ll]); [prev, next].forEach(x => x && b.extend(x.p));
+    map.fitBounds(b.pad(0.25), { maxZoom: 17 });
+  }
+}
+document.getElementById('near').addEventListener('click', e => {
+  const b = e.target.closest('[data-nr]'); if (!b) return;
+  const s = b.dataset.nr === 'nx' ? nearNext : nearPrev; if (!s) return;
+  if (s.k === 'add') { const p = posOf(s); map.setView(p, 17); return; }
+  jump(sid(s));
+});
+
+/* ---------- 写真から見所を追加（撮影時刻と位置は写真から読む。無ければ下見ログの時刻から推定、それも無ければ地図を押す） ---------- */
+function exifOf(buf){
+  const v = new DataView(buf); if (v.getUint16(0) !== 0xFFD8) return {};
+  let o = 2;
+  while (o < v.byteLength - 4) {
+    const m = v.getUint16(o), len = v.getUint16(o + 2);
+    if (m === 0xFFE1 && v.getUint32(o + 4) === 0x45786966) return tiff(v, o + 10);
+    if ((m & 0xFF00) !== 0xFF00) break; o += 2 + len;
+  }
+  return {};
+}
+function tiff(v, b){
+  const le = v.getUint16(b) === 0x4949, u16 = x => v.getUint16(b + x, le), u32 = x => v.getUint32(b + x, le);
+  const ifd = off => { const n = u16(off), r = {}; for (let i = 0; i < n; i++) { const e = off + 2 + i * 12; r[u16(e)] = { t: u16(e + 2), c: u32(e + 4), at: e + 8 }; } return r; };
+  const str = e => { const p = e.c > 4 ? u32(e.at) : e.at - b; let s = ''; for (let i = 0; i < e.c - 1; i++) s += String.fromCharCode(v.getUint8(b + p + i)); return s; };
+  const rats = e => { const p = u32(e.at), a = []; for (let i = 0; i < e.c; i++) a.push(u32(p + i * 8) / (u32(p + i * 8 + 4) || 1)); return a; };
+  const r = {}, i0 = ifd(u32(4));
+  if (i0[0x8769]) { const ex = ifd(u32(i0[0x8769].at)); if (ex[0x9003]) r.time = str(ex[0x9003]); if (ex[0x9011]) r.off = str(ex[0x9011]); }
+  if (!r.time && i0[0x0132]) r.time = str(i0[0x0132]);
+  if (i0[0x8825]) { const g = ifd(u32(i0[0x8825].at));
+    if (g[2] && g[4]) { const la = rats(g[2]), lo = rats(g[4]); let lat = la[0] + la[1] / 60 + la[2] / 3600, lng = lo[0] + lo[1] / 60 + lo[2] / 3600; if (g[1] && str(g[1]) === 'S') lat = -lat; if (g[3] && str(g[3]) === 'W') lng = -lng; r.lat = lat; r.lng = lng; } }
+  return r;
+}
+function photoMs(ex, file){
+  if (ex.time) { const m = ex.time.match(/(\d+):(\d+):(\d+) (\d+):(\d+):(\d+)/); if (m) return Date.parse(m[1] + '-' + m[2] + '-' + m[3] + 'T' + m[4] + ':' + m[5] + ':' + m[6] + (ex.off || '+09:00')); }
+  return file.lastModified || 0;
+}
+function posAtTime(ms){
+  const t = cs().track; if (!t || !ms) return null;
+  const P = t.pts.filter(p => p[2]); if (P.length < 2 || ms < P[0][2] - 600000 || ms > P[P.length - 1][2] + 600000) return null;
+  let best = P[0]; for (const p of P) if (Math.abs(p[2] - ms) < Math.abs(best[2] - ms)) best = p;
+  return Math.abs(best[2] - ms) < 600000 ? [best[0], best[1]] : null;
+}
+const addedStops = () => (cs().added || []).map(a => Object.assign({ k: 'add', name: a.name, note: a.memo }, a));
+let addDraft = null, addPick = false;
+document.getElementById('addIn').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  let ex = {}; try { ex = exifOf(await f.slice(0, 256 * 1024).arrayBuffer()); } catch (err) {}
+  const ms = photoMs(ex, f);
+  let ll = ex.lat ? [ex.lat, ex.lng] : null, how = ll ? '写真の位置情報' : '';
+  if (!ll) { ll = posAtTime(ms); if (ll) how = '下見ログの同じ時刻の位置（推定）'; }
+  addDraft = { id: 'a' + Date.now(), t: ms, lat: ll && ll[0], lng: ll && ll[1], how, file: f };
+  addForm();
+});
+function addForm(){
+  const d = addDraft, box = document.getElementById('addBox');
+  if (!d) { box.innerHTML = ''; return; }
+  const when = d.t ? new Date(d.t).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '不明';
+  box.innerHTML = '<div class="addf"><img id="addImg" alt="追加する見所の写真"><div class="why">撮影：' + esc(when) + '<br>位置：' + (d.lat ? esc(d.how) : '<b>分かりませんでした。地図の上の、見所の場所を押してください</b>') + '</div>'
+    + '<input id="addName" placeholder="見所の名前（例：〇〇稲荷、△△の碑）" autocomplete="off"><textarea id="addMemo" rows="3" placeholder="先輩の解説、碑文、気づいたこと"></textarea>'
+    + '<div class="row"><button type="button" id="addOk" style="background:#6b3fa0;color:#fff">この見所を追加</button><button type="button" id="addNo">やめる</button></div></div>';
+  document.getElementById('addImg').src = URL.createObjectURL(d.file);
+  addPick = !d.lat;
+  if (d.lat && HAS_MAP) map.setView([d.lat, d.lng], 17);
+  if (HAS_MAP) document.getElementById('map').scrollIntoView({ block: 'start' });
+  document.getElementById('addNo').onclick = () => { addDraft = null; addPick = false; addForm(); };
+  document.getElementById('addOk').onclick = async () => {
+    const name = document.getElementById('addName').value.trim();
+    if (!name) { document.getElementById('addName').focus(); return; }
+    if (!d.lat) { alert('先に地図の上で場所を押してください'); return; }
+    const c = cs(); c.added = c.added || [];
+    c.added.push({ id: d.id, name, memo: document.getElementById('addMemo').value.trim(), lat: d.lat, lng: d.lng, t: d.t, how: d.how, src: '現地で追加' });
+    save();
+    try { await pgPut('add-' + d.id, d.file); } catch (err) {}
+    addDraft = null; addPick = false; addForm(); drawPins(); drawView();
+  };
+}
+if (HAS_MAP) map.on('click', e => { if (!addPick || !addDraft) return; addDraft.lat = e.latlng.lat; addDraft.lng = e.latlng.lng; addDraft.how = '地図で指定'; addPick = false; const n = document.getElementById('addName').value, m = document.getElementById('addMemo').value; addForm(); document.getElementById('addName').value = n; document.getElementById('addMemo').value = m; });
 
 /* ---------- 本のページの写真（この端末の中だけに保存。インターネットには上げない） ---------- */
 const PAGES = {
